@@ -4,70 +4,70 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CCC Student Registration - Heet Computer</title>
+<title>CCC Student Registration | Heet Computer</title>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  font-family:Arial,sans-serif;
+  background:#f1f5f9;
+  color:#1e293b;
 }
-body {
-  font-family: Arial, sans-serif;
-  background: #f4f6f9;
-  margin: 0;
-  padding: 20px;
+.container{
+  max-width:650px;
+  margin:20px auto;
+  background:#fff;
+  padding:25px;
+  border-radius:12px;
+  box-shadow:0 4px 18px #00000012;
 }
-.container {
-  max-width: 550px;
-  margin: auto;
-  background: white;
-  padding: 22px;
-  border-radius: 10px;
+h2{text-align:center;color:#123d70;margin-top:0}
+.subtitle{text-align:center;color:#64748b;margin-bottom:25px}
+.field{margin-bottom:17px}
+label{display:block;font-weight:bold;margin-bottom:7px}
+input,select{
+  width:100%;
+  padding:12px;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+  font-size:15px;
+  background:#fff;
 }
-h2 {
-  text-align: center;
-  color: #174a8b;
+input[type=file]{padding:9px}
+button{
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:8px;
+  background:#0756a5;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
 }
-label {
-  display: block;
-  margin-top: 14px;
-  font-weight: bold;
+button:disabled{background:#94a3b8;cursor:not-allowed}
+.note{font-size:13px;color:#64748b;margin-top:5px}
+#message{
+  display:none;
+  margin-top:18px;
+  padding:15px;
+  border-radius:8px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
 }
-input, select, textarea {
-  width: 100%;
-  padding: 11px;
-  margin-top: 6px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  font-size: 15px;
-}
-button, .pay-button {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin-top: 20px;
-  border: 0;
-  border-radius: 6px;
-  background: #174a8b;
-  color: white;
-  font-size: 16px;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.6;
-}
-.note {
-  color: #9a3412;
-  font-size: 14px;
-}
-.success {
-  color: green;
-  font-weight: bold;
-}
-#result {
-  margin-top: 20px;
-  overflow-wrap: anywhere;
+.success{display:block!important;background:#dcfce7;color:#166534}
+.error{display:block!important;background:#fee2e2;color:#991b1b}
+#payLink{
+  display:inline-block;
+  margin-top:12px;
+  padding:11px 18px;
+  background:#087443;
+  color:white;
+  text-decoration:none;
+  border-radius:7px;
+  font-weight:bold;
 }
 </style>
 </head>
@@ -75,194 +75,151 @@ button:disabled {
 <body>
 <div class="container">
 
-<h2>Heet Computer - CCC Registration</h2>
+<h2>Heet Computer Education</h2>
+<p class="subtitle">CCC Student Registration Form</p>
 
-<form id="cccForm" enctype="multipart/form-data">
+<form id="registrationForm">
 
-<label>1. Student Full Name</label>
-<input
-  name="student_name"
-  type="text"
-  maxlength="100"
-  required
->
+  <div class="field">
+    <label>1. Full Name *</label>
+    <input type="text" name="student_name" required>
+  </div>
 
-<label>2. Address</label>
-<textarea
-  name="address"
-  rows="3"
-  maxlength="500"
-  required
-></textarea>
+  <div class="field">
+    <label>2. Address *</label>
+    <input type="text" name="address" required>
+  </div>
 
-<label>3. Mobile Number</label>
-<input
-  name="mobile_number"
-  type="tel"
-  pattern="[6-9][0-9]{9}"
-  maxlength="10"
-  inputmode="numeric"
-  required
->
+  <div class="field">
+    <label>3. Mobile Number *</label>
+    <input type="tel" name="mobile_number" pattern="[0-9]{10}" maxlength="10" minlength="10" required>
+  </div>
 
-<label>4. Aadhaar Card Number</label>
-<input
-  name="aadhaar_number"
-  type="text"
-  inputmode="numeric"
-  pattern="[0-9]{12}"
-  maxlength="12"
-  minlength="12"
-  placeholder="Enter 12 digit Aadhaar number"
-  required
->
+  <div class="field">
+    <label>4. Aadhaar Card Number *</label>
+    <input type="text" name="aadhaar_number" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required>
+  </div>
 
-<label>5. Student Photo</label>
-<input
-  name="student_photo"
-  type="file"
-  accept=".jpg,.jpeg,.png"
-  required
->
+  <div class="field">
+    <label>5. Student Photo *</label>
+    <input type="file" name="student_photo" accept="image/jpeg,image/png" required>
+  </div>
 
-<label>6. Student Signature</label>
-<input
-  name="signature"
-  type="file"
-  accept=".jpg,.jpeg,.png"
-  required
->
+  <div class="field">
+    <label>6. Student Signature *</label>
+    <input type="file" name="signature" accept="image/jpeg,image/png" required>
+  </div>
 
-<label>7. Qualification Marksheet</label>
-<select name="qualification_type" required>
-  <option value="">Select Qualification</option>
-  <option value="10th">10th</option>
-  <option value="12th">12th</option>
-  <option value="Graduation">Graduation</option>
-</select>
+  <div class="field">
+    <label>7. Qualification *</label>
+    <select name="qualification_type" required>
+      <option value="">Select Qualification</option>
+      <option value="10th">10th</option>
+      <option value="12th">12th</option>
+      <option value="Graduation">Graduation</option>
+    </select>
+  </div>
 
-<input
-  name="qualification_marksheet"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
-  required
->
+  <div class="field">
+    <label>Qualification Marksheet *</label>
+    <input type="file" name="qualification_marksheet" accept="image/jpeg,image/png,application/pdf" required>
+  </div>
 
-<label>8. Certificate Date Option</label>
-<select name="certificate_date_option" required>
-  <option value="">Select Certificate Date</option>
-  <option value="Regular Date">Regular Date</option>
-  <option value="6 Month">6 Month Ago</option>
-  <option value="Last Year">Last Year</option>
-</select>
+  <div class="field">
+    <label>8. Certificate Date *</label>
+    <select name="certificate_date_option" required>
+      <option value="">Select Certificate Date</option>
+      <option value="Regular Date">Regular Date</option>
+      <option value="6 Month">6 Month Ago</option>
+      <option value="Last Year">Last Year</option>
+    </select>
+  </div>
 
-<label>9. Payment Method</label>
-<select name="payment_method" id="paymentMethod" required>
-  <option value="">Select Payment Method</option>
-  <option value="Cash">Cash</option>
-  <option value="Online">Online</option>
-</select>
+  <div class="field">
+    <label>9. Payment Method *</label>
+    <select name="payment_method" required>
+      <option value="">Select Payment Method</option>
+      <option value="Cash">Cash</option>
+      <option value="Online">Online</option>
+    </select>
+  </div>
 
-<button type="submit" id="submitButton">
-Submit Registration
-</button>
-
+  <button type="submit" id="submitBtn">Submit Registration</button>
 </form>
 
-<div id="result" aria-live="polite"></div>
+<div id="message"></div>
 
 </div>
 
 <script>
-const form = document.getElementById("cccForm");
-const result = document.getElementById("result");
-const button = document.getElementById("submitButton");
-
 const FUNCTION_URL =
 "https://rwtdwtbxuoilzecerojm.supabase.co/functions/v1/ccc-student-registration";
 
-form.addEventListener("submit", async function(e) {
-  e.preventDefault();
+const form = document.getElementById("registrationForm");
+const submitBtn = document.getElementById("submitBtn");
+const messageBox = document.getElementById("message");
 
-  if (!form.reportValidity()) return;
+form.addEventListener("submit", async function(event){
+  event.preventDefault();
 
-  button.disabled = true;
-  result.textContent = "Submitting registration...";
+  messageBox.className = "";
+  messageBox.style.display = "none";
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Please Wait...";
 
-  try {
+  try{
     const formData = new FormData(form);
 
-    const response = await fetch(FUNCTION_URL, {
-      method: "POST",
-      body: formData
+    const response = await fetch(FUNCTION_URL,{
+      method:"POST",
+      body:formData
     });
 
-    const data = await response.json();
+    const result = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error || "Registration failed.");
+    if(!response.ok || !result.success){
+      throw new Error(result.error || result.message || "Registration failed. Please try again.");
     }
 
-    if (!data.registration_id) {
-      throw new Error("Registration ID was not received. Please contact Heet Computer.");
+    const registrationId = result.registration_id;
+    const amount = Number(result.amount);
+    const paymentMethod = formData.get("payment_method");
+
+    messageBox.className = "success";
+
+    if(paymentMethod === "Online"){
+      const upiLink =
+        "upi://pay?pa=sadhunikunj78-2@oksbi" +
+        "&pn=Heet%20Computer" +
+        "&am=" + encodeURIComponent(amount) +
+        "&cu=INR" +
+        "&tn=" + encodeURIComponent("CCC Registration " + registrationId);
+
+      messageBox.innerHTML =
+        "<strong>Registration Successful!</strong><br>" +
+        "Registration ID: " + registrationId + "<br>" +
+        "Registration Fee: ₹" + amount.toFixed(2) + "<br>" +
+        "Please complete your online payment using the button below." +
+        '<br><a id="payLink" href="' + upiLink + '">Pay ₹' +
+        amount.toFixed(2) + ' Online</a>' +
+        "<br><br>Please keep your payment transaction ID safely.";
+    }else{
+      messageBox.innerHTML =
+        "<strong>Registration Successful!</strong><br>" +
+        "Registration ID: " + registrationId + "<br>" +
+        "Registration Fee: ₹" + amount.toFixed(2) + "<br>" +
+        "Please pay the registration fee in cash at Heet Computer.";
     }
 
-    const amount = Number(data.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new Error("Registration fee could not be confirmed. Please contact Heet Computer.");
-    }
+    form.reset();
 
-    form.hidden = true;
-    result.replaceChildren();
-
-    const heading = document.createElement("h3");
-    heading.className = "success";
-    heading.textContent = "Registration Successful!";
-
-    const idText = document.createElement("p");
-    idText.textContent =
-      "Your Registration ID: " + data.registration_id;
-
-    const fee = document.createElement("h3");
-    fee.textContent = "Registration Fee: ₹" + amount;
-
-    result.append(heading, idText, fee);
-
-    if (data.payment_method === "Online") {
-      const payLink = document.createElement("a");
-
-      const upiParams = new URLSearchParams({
-        pa: "sadhunikunj78-2@oksbi",
-        pn: "Heet Computer",
-        am: String(amount),
-        cu: "INR",
-        tn: "CCC Registration " + data.registration_id
-      });
-
-      payLink.href = "upi://pay?" + upiParams.toString();
-      payLink.className = "pay-button";
-      payLink.textContent = "Pay ₹" + amount + " with UPI / Google Pay";
-
-      const note = document.createElement("p");
-      note.className = "note";
-      note.textContent =
-        "Payment કર્યા પછી Transaction ID સાચવી રાખજો. Payment Heet Computer દ્વારા ચકાસ્યા પછી જ Paid ગણાશે.";
-
-      result.append(payLink, note);
-
-    } else {
-      const cashNote = document.createElement("p");
-      cashNote.className = "note";
-      cashNote.textContent =
-        "તમારી Cash Payment પસંદગી નોંધાઈ છે. કૃપા કરીને Heet Computer ખાતે ફી જમા કરાવો.";
-
-      result.append(cashNote);
-    }
-
-  } catch (error) {
-    result.textContent = error.message;
-  } finally {
-    button.disabled = false;
+  }catch(error){
+    messageBox.className = "error";
+    messageBox.textContent = error.message;
+  }finally{
+    messageBox.style.display = "block";
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Submit Registration";
   }
 });
 </script>
