@@ -135,37 +135,45 @@ button:disabled {
 </div>
 
 <script>
-document.getElementById("cccForm").addEventListener("submit", async function(e) {
+const form = document.getElementById("cccForm");
+const marksheet10Input = document.getElementById("marksheet10");
+const marksheet12Input = document.getElementById("marksheet12");
+
+function clearMarksheetError() {
+  marksheet10Input.setCustomValidity("");
+  marksheet12Input.setCustomValidity("");
+}
+
+marksheet10Input.addEventListener("change", clearMarksheetError);
+marksheet12Input.addEventListener("change", clearMarksheetError);
+
+form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
-  const form = this;
   const result = document.getElementById("result");
   const button = document.getElementById("submitButton");
 
-  if (!form.reportValidity()) return;
+  clearMarksheetError();
 
-  const marksheet10 = document.getElementById("marksheet10").files[0];
-  const marksheet12 = document.getElementById("marksheet12").files[0];
+  const marksheet10 = marksheet10Input.files[0];
+  const marksheet12 = marksheet12Input.files[0];
 
   if ((!marksheet10 || marksheet10.size === 0) &&
       (!marksheet12 || marksheet12.size === 0)) {
-    result.textContent = "Please upload either 10th or 12th Marksheet.";
+    marksheet10Input.setCustomValidity(
+      "Please upload either 10th or 12th Marksheet."
+    );
+    marksheet10Input.reportValidity();
     return;
   }
+
+  if (!form.reportValidity()) return;
 
   button.disabled = true;
   result.textContent = "Submitting registration...";
 
   try {
     const formData = new FormData(form);
-
-    if (marksheet10 && marksheet10.size > 0) {
-      formData.append("marksheet_type", "10th");
-      formData.append("marksheet_file", marksheet10);
-    } else {
-      formData.append("marksheet_type", "12th");
-      formData.append("marksheet_file", marksheet12);
-    }
 
     const response = await fetch(
       "https://rwtdwtbxuoilzecerojm.supabase.co/functions/v1/ccc-student-registration",
@@ -184,7 +192,9 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
     const registrationId = data.registration_id || data.id;
 
     if (!registrationId) {
-      throw new Error("Registration received, but Registration ID was not returned. Please contact Heet Computer before submitting again.");
+      throw new Error(
+        "Registration received, but Registration ID was not returned. Please contact Heet Computer before submitting again."
+      );
     }
 
     form.hidden = true;
