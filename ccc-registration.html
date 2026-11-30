@@ -159,8 +159,6 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
   try {
     const formData = new FormData(form);
 
-    // Send the selected marksheet using the existing Supabase fields.
-    // If both are uploaded, both are preserved in their separate fields.
     if (marksheet10 && marksheet10.size > 0) {
       formData.append("marksheet_type", "10th");
       formData.append("marksheet_file", marksheet10);
