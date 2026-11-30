@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="gu">
 <head>
@@ -94,15 +95,26 @@ button:disabled {
 <label>Signature</label>
 <input name="signature" type="file" accept=".jpg,.jpeg,.png" required>
 
-<label>Marksheet Type</label>
-<select name="marksheet_type" required>
-  <option value="">Select Marksheet</option>
-  <option value="10th">10th Marksheet</option>
-  <option value="12th">12th Marksheet</option>
-</select>
+<label>10th Marksheet (Optional)</label>
+<input
+  id="marksheet10"
+  name="marksheet_10th"
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+>
 
-<label>Upload Marksheet (10th અથવા 12th માંથી કોઈ એક)</label>
-<input name="marksheet_file" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+<label>12th Marksheet (Optional)</label>
+<input
+  id="marksheet12"
+  name="marksheet_12th"
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+>
+
+<p class="note">
+10th અથવા 12th માંથી કોઈપણ એક Marksheet અપલોડ કરવી જરૂરી છે.
+બંને અપલોડ કરવાની જરૂર નથી.
+</p>
 
 <label>Graduation Marksheet (Optional)</label>
 <input name="marksheet_graduation" type="file" accept=".jpg,.jpeg,.png,.pdf">
@@ -142,15 +154,36 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
 
   if (!form.reportValidity()) return;
 
+  const marksheet10 = document.getElementById("marksheet10").files[0];
+  const marksheet12 = document.getElementById("marksheet12").files[0];
+
+  if (!marksheet10 && !marksheet12) {
+    result.textContent = "Please upload either 10th or 12th Marksheet.";
+    return;
+  }
+
   button.disabled = true;
   result.textContent = "Submitting registration...";
 
   try {
+    const formData = new FormData(form);
+
+    // Existing Supabase Function compatibility
+    // Either marksheet is sent using the existing field names.
+
+    if (marksheet10) {
+      formData.append("marksheet_type", "10th");
+      formData.append("marksheet_file", marksheet10);
+    } else {
+      formData.append("marksheet_type", "12th");
+      formData.append("marksheet_file", marksheet12);
+    }
+
     const response = await fetch(
       "https://rwtdwtbxuoilzecerojm.supabase.co/functions/v1/ccc-student-registration",
       {
         method: "POST",
-        body: new FormData(form)
+        body: formData
       }
     );
 
