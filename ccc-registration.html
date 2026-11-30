@@ -96,20 +96,10 @@ button:disabled {
 <input name="signature" type="file" accept=".jpg,.jpeg,.png" required>
 
 <label>10th Marksheet (Optional)</label>
-<input
-  id="marksheet10"
-  name="marksheet_10th"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
->
+<input id="marksheet10" name="marksheet_10th" type="file" accept=".jpg,.jpeg,.png,.pdf">
 
 <label>12th Marksheet (Optional)</label>
-<input
-  id="marksheet12"
-  name="marksheet_12th"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
->
+<input id="marksheet12" name="marksheet_12th" type="file" accept=".jpg,.jpeg,.png,.pdf">
 
 <p class="note">
 10th અથવા 12th માંથી કોઈપણ એક Marksheet અપલોડ કરવી જરૂરી છે.
@@ -157,7 +147,8 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
   const marksheet10 = document.getElementById("marksheet10").files[0];
   const marksheet12 = document.getElementById("marksheet12").files[0];
 
-  if (!marksheet10 && !marksheet12) {
+  if ((!marksheet10 || marksheet10.size === 0) &&
+      (!marksheet12 || marksheet12.size === 0)) {
     result.textContent = "Please upload either 10th or 12th Marksheet.";
     return;
   }
@@ -168,10 +159,9 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
   try {
     const formData = new FormData(form);
 
-    // Existing Supabase Function compatibility
-    // Either marksheet is sent using the existing field names.
-
-    if (marksheet10) {
+    // Send the selected marksheet using the existing Supabase fields.
+    // If both are uploaded, both are preserved in their separate fields.
+    if (marksheet10 && marksheet10.size > 0) {
       formData.append("marksheet_type", "10th");
       formData.append("marksheet_file", marksheet10);
     } else {
