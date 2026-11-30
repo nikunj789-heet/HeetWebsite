@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="gu">
 <head>
@@ -95,11 +94,15 @@ button:disabled {
 <label>Signature</label>
 <input name="signature" type="file" accept=".jpg,.jpeg,.png" required>
 
-<label>10th Marksheet</label>
-<input name="marksheet_10" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+<label>Marksheet Type</label>
+<select name="marksheet_type" required>
+  <option value="">Select Marksheet</option>
+  <option value="10th">10th Marksheet</option>
+  <option value="12th">12th Marksheet</option>
+</select>
 
-<label>12th Marksheet</label>
-<input name="marksheet_12" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+<label>Upload Marksheet (10th અથવા 12th માંથી કોઈ એક)</label>
+<input name="marksheet_file" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
 
 <label>Graduation Marksheet (Optional)</label>
 <input name="marksheet_graduation" type="file" accept=".jpg,.jpeg,.png,.pdf">
