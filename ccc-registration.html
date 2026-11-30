@@ -9,146 +9,117 @@
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;
-  padding:20px;
-  font-family:Arial,sans-serif;
-  background:#f1f5f9;
-  color:#1e293b;
+  margin:0;padding:20px;font-family:Arial,sans-serif;
+  background:#f1f5f9;color:#1e293b;
 }
 .container{
-  max-width:650px;
-  margin:20px auto;
-  background:#fff;
-  padding:25px;
-  border-radius:12px;
-  box-shadow:0 4px 18px #00000012;
+  max-width:650px;margin:20px auto;background:#fff;
+  padding:25px;border-radius:12px;box-shadow:0 4px 18px #00000012;
 }
 h2{text-align:center;color:#123d70;margin-top:0}
 .subtitle{text-align:center;color:#64748b;margin-bottom:25px}
 .field{margin-bottom:17px}
 label{display:block;font-weight:bold;margin-bottom:7px}
 input,select{
-  width:100%;
-  padding:12px;
-  border:1px solid #cbd5e1;
-  border-radius:7px;
-  font-size:15px;
-  background:#fff;
+  width:100%;padding:12px;border:1px solid #cbd5e1;
+  border-radius:7px;font-size:15px;background:#fff;
 }
 input[type=file]{padding:9px}
 button{
-  width:100%;
-  padding:14px;
-  border:0;
-  border-radius:8px;
-  background:#0756a5;
-  color:white;
-  font-size:17px;
-  font-weight:bold;
-  cursor:pointer;
+  width:100%;padding:14px;border:0;border-radius:8px;
+  background:#0756a5;color:white;font-size:17px;
+  font-weight:bold;cursor:pointer;
 }
 button:disabled{background:#94a3b8;cursor:not-allowed}
-.note{font-size:13px;color:#64748b;margin-top:5px}
 #message{
-  display:none;
-  margin-top:18px;
-  padding:15px;
-  border-radius:8px;
-  line-height:1.6;
-  overflow-wrap:anywhere;
+  display:none;margin-top:18px;padding:15px;border-radius:8px;
+  line-height:1.6;overflow-wrap:anywhere;
 }
 .success{display:block!important;background:#dcfce7;color:#166534}
 .error{display:block!important;background:#fee2e2;color:#991b1b}
 #payLink{
-  display:inline-block;
-  margin-top:12px;
-  padding:11px 18px;
-  background:#087443;
-  color:white;
-  text-decoration:none;
-  border-radius:7px;
-  font-weight:bold;
+  display:inline-block;margin-top:12px;padding:11px 18px;
+  background:#087443;color:white;text-decoration:none;
+  border-radius:7px;font-weight:bold;
 }
 </style>
 </head>
 
 <body>
 <div class="container">
-
 <h2>Heet Computer Education</h2>
 <p class="subtitle">CCC Student Registration Form</p>
 
 <form id="registrationForm">
 
-  <div class="field">
-    <label>1. Full Name *</label>
-    <input type="text" name="student_name" required>
-  </div>
+<div class="field">
+<label>1. Full Name *</label>
+<input type="text" name="student_name" required>
+</div>
 
-  <div class="field">
-    <label>2. Address *</label>
-    <input type="text" name="address" required>
-  </div>
+<div class="field">
+<label>2. Address *</label>
+<input type="text" name="address" required>
+</div>
 
-  <div class="field">
-    <label>3. Mobile Number *</label>
-    <input type="tel" name="mobile_number" pattern="[0-9]{10}" maxlength="10" minlength="10" required>
-  </div>
+<div class="field">
+<label>3. Mobile Number *</label>
+<input type="tel" name="mobile_number" pattern="[0-9]{10}" maxlength="10" minlength="10" required>
+</div>
 
-  <div class="field">
-    <label>4. Aadhaar Card Number *</label>
-    <input type="text" name="aadhaar_number" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required>
-  </div>
+<div class="field">
+<label>4. Aadhaar Card Number *</label>
+<input type="text" name="aadhaar_number" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required>
+</div>
 
-  <div class="field">
-    <label>5. Student Photo *</label>
-    <input type="file" name="student_photo" accept="image/jpeg,image/png" required>
-  </div>
+<div class="field">
+<label>5. Student Photo *</label>
+<input type="file" name="student_photo" accept="image/jpeg,image/png" required>
+</div>
 
-  <div class="field">
-    <label>6. Student Signature *</label>
-    <input type="file" name="signature" accept="image/jpeg,image/png" required>
-  </div>
+<div class="field">
+<label>6. Student Signature *</label>
+<input type="file" name="signature" accept="image/jpeg,image/png" required>
+</div>
 
-  <div class="field">
-    <label>7. Qualification *</label>
-    <select name="qualification_type" required>
-      <option value="">Select Qualification</option>
-      <option value="10th">10th</option>
-      <option value="12th">12th</option>
-      <option value="Graduation">Graduation</option>
-    </select>
-  </div>
+<div class="field">
+<label>7. Qualification *</label>
+<select name="qualification_type" required>
+<option value="">Select Qualification</option>
+<option value="10th">10th</option>
+<option value="12th">12th</option>
+<option value="Graduation">Graduation</option>
+</select>
+</div>
 
-  <div class="field">
-    <label>Qualification Marksheet *</label>
-    <input type="file" name="qualification_marksheet" accept="image/jpeg,image/png,application/pdf" required>
-  </div>
+<div class="field">
+<label>Qualification Marksheet *</label>
+<input type="file" name="qualification_marksheet" accept="image/jpeg,image/png,application/pdf" required>
+</div>
 
-  <div class="field">
-    <label>8. Certificate Date *</label>
-    <select name="certificate_date_option" required>
-      <option value="">Select Certificate Date</option>
-      <option value="Regular Date">Regular Date</option>
-      <option value="6 Month">6 Month Ago</option>
-      <option value="Last Year">Last Year</option>
-    </select>
-  </div>
+<div class="field">
+<label>8. Certificate Date *</label>
+<select name="certificate_date_option" required>
+<option value="">Select Certificate Date</option>
+<option value="Regular Date">Regular Date</option>
+<option value="6 Month">6 Month Ago</option>
+<option value="Last Year">Last Year</option>
+</select>
+</div>
 
-  <div class="field">
-    <label>9. Payment Method *</label>
-    <select name="payment_method" required>
-      <option value="">Select Payment Method</option>
-      <option value="Cash">Cash</option>
-      <option value="Online">Online</option>
-    </select>
-  </div>
+<div class="field">
+<label>9. Payment Method *</label>
+<select name="payment_method" required>
+<option value="">Select Payment Method</option>
+<option value="Cash">Cash</option>
+<option value="Online">Online</option>
+</select>
+</div>
 
-  <button type="submit" id="submitBtn">Submit Registration</button>
+<button type="submit" id="submitBtn">Submit Registration</button>
 </form>
 
 <div id="message"></div>
-
 </div>
 
 <script>
@@ -223,6 +194,5 @@ form.addEventListener("submit", async function(event){
   }
 });
 </script>
-
 </body>
 </html>
