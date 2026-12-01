@@ -45,6 +45,16 @@ gtag('config', 'G-FJTNFEZEF5');
 .offer-slide{display:block;flex:0 0 100%;width:100%;height:100%;object-fit:contain;object-position:center;background:#fff;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .offer-empty{text-align:center;padding:30px;color:#475569}
 @media(max-width:600px){.home-offers{padding:12px 0}.offer-slider{height:min(38vh,300px);min-height:120px}.offer-track{transition-duration:500ms}}
+
+/* INSTITUTE PHOTO GALLERY */
+.institute-gallery-section{background:#f8fafc}
+.institute-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:24px}
+.institute-gallery-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.institute-gallery-image{display:block;width:100%;height:220px;object-fit:cover;background:#eef2f7}
+.institute-gallery-caption{padding:12px 14px;margin:0;color:#1e293b;font-weight:600;text-align:center}
+.institute-gallery-empty{grid-column:1/-1;text-align:center;padding:22px;color:#64748b;background:#fff;border-radius:10px}
+@media(max-width:600px){.institute-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.institute-gallery-image{height:150px}.institute-gallery-caption{font-size:13px;padding:9px}}
+
 .materials-section{background:#f8fafc}
 .materials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:24px}
 .material-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.06);display:flex;flex-direction:column}
@@ -179,7 +189,7 @@ gtag('config', 'G-FJTNFEZEF5');
 
 <nav class="navbar" aria-label="Main navigation">
   <a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a>
-  <a href="#homeOffers">Offers</a><a href="#studyMaterials">Study Materials</a>
+  <a href="#homeOffers">Offers</a><a href="#gallery">Photo Gallery</a><a href="#studyMaterials">Study Materials</a>
   <a href="#admission">Admission</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a>
   <a href="ccc-admin.html">Admin Login</a><a href="veryfy.html">Verify Certificate</a>
 </nav>
@@ -210,6 +220,17 @@ gtag('config', 'G-FJTNFEZEF5');
 <section id="about" class="section">
   <span class="eyebrow">WELCOME TO HEET</span><h2 class="section-title">About Us</h2>
   <p>Heet Computer Education &amp; Spoken English, Gandhinagar ખાતે વિદ્યાર્થીઓને કમ્પ્યુટર કૌશલ્ય, અંગ્રેજી સંવાદ, ડિઝાઇન અને ડિજિટલ કૌશલ્ય શીખવામાં મદદ કરે છે.</p>
+</section>
+
+<section id="gallery" class="section institute-gallery-section">
+  <div class="section-heading">
+    <span class="eyebrow">OUR INSTITUTE</span>
+    <h2 class="section-title">Photo Gallery</h2>
+    <p class="section-subtitle">અમારી સંસ્થાની પ્રવૃત્તિઓ અને યાદગાર પળો.</p>
+  </div>
+  <div id="instituteGalleryList" class="institute-gallery-grid" aria-live="polite">
+    <p class="institute-gallery-empty">ફોટા લોડ થઈ રહ્યા છે...</p>
+  </div>
 </section>
 
 <section id="studyMaterials" class="section materials-section">
@@ -375,6 +396,7 @@ async function updateVisitorCount() {
 
 updateVisitorCount();
   const offerSlider = document.getElementById('offerSlider');
+  const galleryList = document.getElementById('instituteGalleryList');
   const materialsList = document.getElementById('materialsList');
   const paymentBox = document.getElementById('materialPaymentBox');
   const paymentForm = document.getElementById('materialPaymentForm');
@@ -395,6 +417,52 @@ updateVisitorCount();
     if (className) el.className = className;
     if (text !== undefined) el.textContent = text;
     return el;
+  }
+
+  async function loadInstituteGallery() {
+    if (!galleryList) return;
+
+    const { data, error } = await supabaseClient.from('institute_gallery')
+      .select('id,title,image_path,sort_order')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    galleryList.replaceChildren();
+
+    if (error) {
+      console.error('Institute gallery loading error:', error);
+      galleryList.append(makeElement('p', 'institute-gallery-empty', 'Gallery હાલમાં લોડ થઈ શકતી નથી.'));
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      galleryList.append(makeElement('p', 'institute-gallery-empty', 'હાલમાં કોઈ Photo ઉપલબ્ધ નથી.'));
+      return;
+    }
+
+    data.forEach(photo => {
+      if (!photo.image_path) return;
+
+      const card = makeElement('article', 'institute-gallery-card');
+      const img = document.createElement('img');
+      img.className = 'institute-gallery-image';
+      img.src = publicImage('institute-gallery', photo.image_path);
+      img.alt = photo.title || 'Heet Computer Education Institute Photo';
+      img.loading = 'lazy';
+
+      card.append(img);
+
+      if (photo.title) {
+        card.append(makeElement('p', 'institute-gallery-caption', photo.title));
+      }
+
+      galleryList.append(card);
+    });
+
+    if (!galleryList.children.length) {
+      galleryList.append(makeElement('p', 'institute-gallery-empty', 'હાલમાં કોઈ Photo ઉપલબ્ધ નથી.'));
+    }
   }
 
   async function loadHomeOffers() {
@@ -553,6 +621,7 @@ updateVisitorCount();
   });
 
   loadHomeOffers();
+  loadInstituteGallery();
   loadStudyMaterials();
 })();
 
