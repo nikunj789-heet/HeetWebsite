@@ -55,6 +55,19 @@ gtag('config', 'G-FJTNFEZEF5');
 .institute-gallery-empty{grid-column:1/-1;text-align:center;padding:22px;color:#64748b;background:#fff;border-radius:10px}
 @media(max-width:600px){.institute-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.institute-gallery-image{height:auto;max-height:420px}.institute-gallery-caption{font-size:13px;padding:9px}}
 
+/* INSTITUTE VIDEO GALLERY */
+.institute-video-section{background:#fff}
+.institute-video-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-top:24px}
+.institute-video-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.institute-video-frame{display:block;width:100%;aspect-ratio:16/9;border:0;background:#0f172a}
+.institute-video-player{display:block;width:100%;aspect-ratio:16/9;background:#0f172a;object-fit:contain}
+.institute-video-body{padding:14px 16px}
+.institute-video-category{display:inline-block;margin-bottom:7px;color:#2563eb;font-size:12px;font-weight:800;text-transform:uppercase}
+.institute-video-title{margin:0 0 7px;color:#172554;font-size:18px}
+.institute-video-description{margin:0;color:#475569;font-size:14px;line-height:1.6;white-space:pre-line}
+.institute-video-empty{grid-column:1/-1;text-align:center;padding:22px;color:#64748b;background:#f8fafc;border-radius:10px}
+@media(max-width:600px){.institute-video-grid{grid-template-columns:1fr;gap:14px}.institute-video-body{padding:12px}}
+
 .materials-section{background:#f8fafc}
 .materials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:24px}
 .material-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.06);display:flex;flex-direction:column}
@@ -189,7 +202,7 @@ gtag('config', 'G-FJTNFEZEF5');
 
 <nav class="navbar" aria-label="Main navigation">
   <a href="#home">Home</a><a href="#about">About</a><a href="#courses">Courses</a>
-  <a href="#homeOffers">Offers</a><a href="#gallery">Photo Gallery</a><a href="#studyMaterials">Study Materials</a>
+  <a href="#homeOffers">Offers</a><a href="#gallery">Photo Gallery</a><a href="#videos">Videos</a><a href="#studyMaterials">Study Materials</a>
   <a href="#admission">Admission</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a>
   <a href="ccc-admin.html">Admin Login</a><a href="veryfy.html">Verify Certificate</a>
 </nav>
@@ -230,6 +243,17 @@ gtag('config', 'G-FJTNFEZEF5');
   </div>
   <div id="instituteGalleryList" class="institute-gallery-grid" aria-live="polite">
     <p class="institute-gallery-empty">ફોટા લોડ થઈ રહ્યા છે...</p>
+  </div>
+</section>
+
+<section id="videos" class="section institute-video-section">
+  <div class="section-heading">
+    <span class="eyebrow">WATCH &amp; LEARN</span>
+    <h2 class="section-title">Video Gallery</h2>
+    <p class="section-subtitle">Teaching Videos, Promotions અને અમારી સંસ્થાના Videos અહીં જુઓ.</p>
+  </div>
+  <div id="instituteVideoList" class="institute-video-grid" aria-live="polite">
+    <p class="institute-video-empty">વિડિયો લોડ થઈ રહ્યા છે...</p>
   </div>
 </section>
 
@@ -397,6 +421,7 @@ async function updateVisitorCount() {
 updateVisitorCount();
   const offerSlider = document.getElementById('offerSlider');
   const galleryList = document.getElementById('instituteGalleryList');
+  const videoList = document.getElementById('instituteVideoList');
   const materialsList = document.getElementById('materialsList');
   const paymentBox = document.getElementById('materialPaymentBox');
   const paymentForm = document.getElementById('materialPaymentForm');
@@ -534,6 +559,92 @@ updateVisitorCount();
     startAutoSlide();
   }
 
+  function getYouTubeEmbedUrl(value) {
+    if (!value) return '';
+    try {
+      const url = new URL(value.trim());
+      let videoId = '';
+      if (url.hostname === 'youtu.be' || url.hostname.endsWith('.youtu.be')) {
+        videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+      } else if (url.hostname.includes('youtube.com')) {
+        if (url.pathname === '/watch') videoId = url.searchParams.get('v') || '';
+        else if (/^\/(embed|shorts)\//.test(url.pathname)) videoId = url.pathname.split('/')[2] || '';
+      }
+      return /^[a-zA-Z0-9_-]{11}$/.test(videoId)
+        ? 'https://www.youtube-nocookie.com/embed/' + videoId
+        : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function loadInstituteVideos() {
+    if (!videoList) return;
+
+    const { data, error } = await supabaseClient.from('institute_videos')
+      .select('id,title,description,category,video_type,video_path,youtube_url,sort_order')
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    videoList.replaceChildren();
+
+    if (error) {
+      console.error('Institute video loading error:', error);
+      videoList.append(makeElement('p', 'institute-video-empty', 'Videos હાલમાં લોડ થઈ શકતા નથી.'));
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      videoList.append(makeElement('p', 'institute-video-empty', 'હાલમાં કોઈ Video ઉપલબ્ધ નથી.'));
+      return;
+    }
+
+    data.forEach(video => {
+      const card = makeElement('article', 'institute-video-card');
+      let media = null;
+
+      if (video.video_type === 'youtube') {
+        const embedUrl = getYouTubeEmbedUrl(video.youtube_url);
+        if (!embedUrl) return;
+        media = document.createElement('iframe');
+        media.className = 'institute-video-frame';
+        media.src = embedUrl;
+        media.title = video.title || 'Heet Computer video';
+        media.loading = 'lazy';
+        media.referrerPolicy = 'strict-origin-when-cross-origin';
+        media.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        media.allowFullscreen = true;
+      } else if (video.video_type === 'upload' && video.video_path) {
+        media = document.createElement('video');
+        media.className = 'institute-video-player';
+        media.src = publicImage('institute-videos', video.video_path);
+        media.controls = true;
+        media.preload = 'metadata';
+        media.playsInline = true;
+      }
+
+      if (!media) return;
+      card.append(media);
+
+      const body = makeElement('div', 'institute-video-body');
+      const categoryNames = {
+        teaching: 'Teaching Video',
+        promotion: 'Promotion Video',
+        institute: 'Institute Video'
+      };
+      body.append(makeElement('span', 'institute-video-category', categoryNames[video.category] || 'Video'));
+      body.append(makeElement('h3', 'institute-video-title', video.title || 'Heet Computer Video'));
+      if (video.description) body.append(makeElement('p', 'institute-video-description', video.description));
+      card.append(body);
+      videoList.append(card);
+    });
+
+    if (!videoList.children.length) {
+      videoList.append(makeElement('p', 'institute-video-empty', 'હાલમાં કોઈ Video ઉપલબ્ધ નથી.'));
+    }
+  }
+
   async function loadStudyMaterials() {
     const { data, error } = await supabaseClient.from('study_materials')
       .select('id,title,category,description,price,thumbnail_path')
@@ -622,6 +733,7 @@ updateVisitorCount();
 
   loadHomeOffers();
   loadInstituteGallery();
+  loadInstituteVideos();
   loadStudyMaterials();
 })();
 
