@@ -34,6 +34,9 @@ th{background:#174a8b;color:white}
 label{display:block;font-weight:bold;margin-top:8px}
 hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 .status{font-size:12px;font-weight:bold}
+.gallery-thumb{width:100px;height:75px;object-fit:cover;border-radius:5px;display:block}
+.gallery-preview{max-width:220px;max-height:160px;object-fit:contain;border:1px solid #ddd;border-radius:6px;padding:4px;margin:8px 0}
+.gallery-action button{margin:3px}
 @media(max-width:600px){
  .container{padding:12px;margin:8px auto}
  body{padding:7px}
@@ -69,7 +72,6 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 
 <div class="feeBox">
 <h3>Registration Fee Setting</h3>
- 
 <label>New Registration Fee (₹)</label>
 <input type="number" id="registrationFee" min="1" placeholder="Enter Registration Fee">
 <button type="button" onclick="saveRegistrationFee()">Save Registration Fee</button>
@@ -78,38 +80,60 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 
 <section class="feeBox" id="offerManagement">
 <h3>Offer & Announcement Management</h3>
-
 <input type="hidden" id="offerEditId">
-
 <label>Offer Title</label>
 <input id="offerTitle" type="text" maxlength="150" placeholder="Offer title" required>
-
 <label>Offer Banner Photo</label>
 <input id="offerImage" type="file" accept="image/jpeg,image/png,image/webp">
-
 <label>Start Date</label>
 <input id="offerStartDate" type="date" required>
-
 <label>End Date</label>
 <input id="offerEndDate" type="date" required>
-
 <label>Display Order</label>
 <input id="offerSortOrder" type="number" value="0">
-
 <button type="button" onclick="saveOffer()">Save Offer</button>
 <button type="button" onclick="clearOfferForm()" style="background:#666">Clear</button>
-
 <p id="offerMessage" class="status"></p>
-
 <div style="overflow-x:auto">
 <table>
-<thead>
-<tr><th>Offer</th><th>Dates</th><th>Status</th><th>Action</th></tr>
-</thead>
+<thead><tr><th>Offer</th><th>Dates</th><th>Status</th><th>Action</th></tr></thead>
 <tbody id="offersList"></tbody>
 </table>
 </div>
 </section>
+
+<!-- INSTITUTE PHOTO GALLERY MANAGEMENT -->
+<section class="feeBox" id="galleryManagement">
+<h3>Institute Photo Gallery Management</h3>
+<input type="hidden" id="galleryEditId">
+
+<label>Photo Caption / Title</label>
+<input id="galleryTitle" type="text" maxlength="150" placeholder="ઉદાહરણ: Computer Lab">
+
+<label>Institute Photo</label>
+<input id="galleryImage" type="file" accept="image/jpeg,image/png,image/webp">
+<p class="status">માત્ર JPG, PNG અથવા WEBP ફોટો. મહત્તમ 5 MB.</p>
+
+<img id="galleryPreview" class="gallery-preview" alt="Gallery photo preview" style="display:none">
+
+<label>Display Order</label>
+<input id="gallerySortOrder" type="number" value="0" min="0">
+
+<button type="button" onclick="saveGalleryPhoto()">Save Photo</button>
+<button type="button" onclick="clearGalleryForm()" style="background:#666">Clear</button>
+
+<p id="galleryMessage" class="status"></p>
+
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr><th>Photo</th><th>Caption</th><th>Order</th><th>Status</th><th>Action</th></tr>
+</thead>
+<tbody id="galleryList"></tbody>
+</table>
+</div>
+</section>
+
 <section class="feeBox" id="studyMaterialManagement">
 <h3>Study Material Management (₹50 each)</h3>
 <input type="hidden" id="materialEditId">
@@ -135,10 +159,7 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <div style="overflow-x:auto">
 <table>
 <thead>
-<tr>
-<th>ID</th><th>Name</th><th>Mobile</th><th>Payment</th>
-<th>Documents</th><th>Details</th><th>Action</th>
-</tr>
+<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Payment</th><th>Documents</th><th>Details</th><th>Action</th></tr>
 </thead>
 <tbody id="students"></tbody>
 </table>
@@ -175,21 +196,18 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <h3>Certificate & Marksheet PDF Upload</h3>
 <p id="uploadStudentName"></p>
 <input type="hidden" id="uploadStudentId">
-
 <div class="modalInput">
 <label>Certificate PDF</label>
 <input type="file" id="certificateFile" accept="application/pdf,.pdf">
 <button type="button" onclick="uploadPdf('certificate')">Upload Certificate PDF</button>
 <p id="certificateStatus" class="status"></p>
 </div>
-
 <div class="modalInput">
 <label>Marksheet PDF</label>
 <input type="file" id="marksheetFile" accept="application/pdf,.pdf">
 <button type="button" onclick="uploadPdf('marksheet')">Upload Marksheet PDF</button>
 <p id="marksheetStatus" class="status"></p>
 </div>
-
 <p id="publishStatus"></p>
 <button type="button" class="publishBtn" id="publishButton" onclick="publishDocuments()">Admin Publish</button>
 <button type="button" onclick="closeUpload()" style="background:#666">Close</button>
@@ -250,7 +268,6 @@ async function adminLogin(){
  showAdminPanel();
 }
 
-// Compatibility alias: older Login buttons may call adminLog().
 function adminLog(){
  return adminLogin();
 }
@@ -262,10 +279,12 @@ function showAdminPanel(){
 
  loadRegistrationFee();
  loadOffers();
+ loadGalleryPhotos();
  loadStudents();
  loadMaterials();
  loadMaterialOrders();
 }
+
 async function loadRegistrationFee(){
  const box=document.getElementById("feeMessage");
  const {data,error}=await db.from("ccc_settings")
@@ -374,30 +393,12 @@ async function saveOffer(){
   const startDate = document.getElementById("offerStartDate").value;
   const endDate = document.getElementById("offerEndDate").value;
 
-  if(!title){
-    msg.textContent = "Offer Title જરૂરી છે.";
-    return;
-  }
-  if(!startDate || !endDate){
-    msg.textContent = "Start Date અને End Date બંને પસંદ કરો.";
-    return;
-  }
-  if(endDate < startDate){
-    msg.textContent = "End Date, Start Date કરતાં પહેલાં ન હોઈ શકે.";
-    return;
-  }
-  if(!id && !file){
-    msg.textContent = "નવો Offer બનાવવા Banner Image પસંદ કરો.";
-    return;
-  }
-  if(file && !ALLOWED_OFFER_IMAGE_TYPES.includes(file.type)){
-    msg.textContent = "માત્ર JPG, PNG અથવા WEBP image જ પસંદ કરો.";
-    return;
-  }
-  if(file && file.size > MAX_OFFER_IMAGE_SIZE){
-    msg.textContent = "Banner Image 5 MB કરતાં નાની હોવી જોઈએ.";
-    return;
-  }
+  if(!title){msg.textContent = "Offer Title જરૂરી છે.";return;}
+  if(!startDate || !endDate){msg.textContent = "Start Date અને End Date બંને પસંદ કરો.";return;}
+  if(endDate < startDate){msg.textContent = "End Date, Start Date કરતાં પહેલાં ન હોઈ શકે.";return;}
+  if(!id && !file){msg.textContent = "નવો Offer બનાવવા Banner Image પસંદ કરો.";return;}
+  if(file && !ALLOWED_OFFER_IMAGE_TYPES.includes(file.type)){msg.textContent = "માત્ર JPG, PNG અથવા WEBP image જ પસંદ કરો.";return;}
+  if(file && file.size > MAX_OFFER_IMAGE_SIZE){msg.textContent = "Banner Image 5 MB કરતાં નાની હોવી જોઈએ.";return;}
 
   msg.textContent = "Saving Offer...";
   let imagePath = "";
@@ -405,14 +406,8 @@ async function saveOffer(){
 
   if(id){
     const {data, error} = await db.from("site_offers")
-      .select("image_path")
-      .eq("id", id)
-      .single();
-
-    if(error){
-      msg.textContent = "Offer Load Error: " + error.message;
-      return;
-    }
+      .select("image_path").eq("id", id).single();
+    if(error){msg.textContent = "Offer Load Error: " + error.message;return;}
     oldImagePath = data.image_path || "";
     imagePath = oldImagePath;
   }
@@ -422,15 +417,8 @@ async function saveOffer(){
     const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     newlyUploadedPath = "offers/" + Date.now() + "_" + safeFileName;
     const {error} = await db.storage.from("site-offers")
-      .upload(newlyUploadedPath, file, {
-        upsert:false,
-        contentType:file.type
-      });
-
-    if(error){
-      msg.textContent = "Banner Upload Error: " + error.message;
-      return;
-    }
+      .upload(newlyUploadedPath, file, {upsert:false,contentType:file.type});
+    if(error){msg.textContent = "Banner Upload Error: " + error.message;return;}
     imagePath = newlyUploadedPath;
   }
 
@@ -447,9 +435,7 @@ async function saveOffer(){
     : await db.from("site_offers").insert(record);
 
   if(result.error){
-    if(newlyUploadedPath){
-      await db.storage.from("site-offers").remove([newlyUploadedPath]);
-    }
+    if(newlyUploadedPath) await db.storage.from("site-offers").remove([newlyUploadedPath]);
     msg.textContent = "Offer Save Error: " + result.error.message;
     return;
   }
@@ -470,36 +456,276 @@ async function saveOffer(){
 
 async function toggleOffer(id, isPublished){
   const {error} = await db.from("site_offers")
-    .update({is_published:!isPublished})
-    .eq("id", id);
-
-  if(error){
-    alert("Offer Status Update Error: " + error.message);
-    return;
-  }
+    .update({is_published:!isPublished}).eq("id", id);
+  if(error){alert("Offer Status Update Error: " + error.message);return;}
   await loadOffers();
 }
 
 async function deleteOffer(id, imagePath){
   if(!confirm("શું તમે આ Offer અને તેનું Banner કાયમી Delete કરવા માંગો છો?")) return;
-
   const {error} = await db.from("site_offers").delete().eq("id", id);
-  if(error){
-    alert("Offer Delete Error: " + error.message);
-    return;
-  }
-
+  if(error){alert("Offer Delete Error: " + error.message);return;}
   if(imagePath){
     const {error:storageError} = await db.storage.from("site-offers").remove([imagePath]);
-    if(storageError){
-      alert("Offer record Delete થયું, પરંતુ Banner Storage માંથી Delete ન થયું: " + storageError.message);
-    }
+    if(storageError) alert("Offer record Delete થયું, પરંતુ Banner Storage માંથી Delete ન થયું: " + storageError.message);
   }
-
   clearOfferForm();
   await loadOffers();
 }
 
+/* INSTITUTE PHOTO GALLERY FUNCTIONS */
+const GALLERY_BUCKET = "institute-gallery";
+const MAX_GALLERY_IMAGE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_GALLERY_IMAGE_TYPES = ["image/jpeg","image/png","image/webp"];
+
+function getGalleryPublicUrl(path){
+  if(!path)return "";
+  const {data} = db.storage.from(GALLERY_BUCKET).getPublicUrl(path);
+  return data?.publicUrl || "";
+}
+
+async function loadGalleryPhotos(){
+  const list = document.getElementById("galleryList");
+  if(!list)return;
+
+  list.innerHTML = "<tr><td colspan='5'>Loading gallery photos...</td></tr>";
+
+  const {data,error} = await db.from("institute_gallery")
+    .select("*")
+    .order("sort_order",{ascending:true})
+    .order("created_at",{ascending:false});
+
+  if(error){
+    list.innerHTML = "";
+    const tr = document.createElement("tr");
+    addCell(tr,"Gallery Load Error: "+error.message).colSpan=5;
+    list.appendChild(tr);
+    document.getElementById("galleryMessage").textContent =
+      "Gallery Load Error: "+error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if(!data || data.length===0){
+    const tr=document.createElement("tr");
+    addCell(tr,"હજુ કોઈ Photo Upload કરવામાં આવ્યો નથી.").colSpan=5;
+    list.appendChild(tr);
+    return;
+  }
+
+  data.forEach(photo=>{
+    const tr=document.createElement("tr");
+
+    const imageCell=addCell(tr,"");
+    const image=document.createElement("img");
+    image.className="gallery-thumb";
+    image.alt=photo.title || "Institute Gallery Photo";
+    image.src=getGalleryPublicUrl(photo.image_path);
+    imageCell.appendChild(image);
+
+    addCell(tr,photo.title || "—");
+    addCell(tr,photo.sort_order ?? 0);
+    addCell(tr,photo.is_published ? "Published" : "Hidden");
+
+    const action=addCell(tr,"");
+    action.className="gallery-action";
+
+    const edit=document.createElement("button");
+    edit.type="button";
+    edit.textContent="Edit";
+    edit.className="editBtn";
+    edit.onclick=()=>editGalleryPhoto(photo);
+
+    const toggle=document.createElement("button");
+    toggle.type="button";
+    toggle.textContent=photo.is_published ? "Hide" : "Publish";
+    toggle.className="publishBtn";
+    toggle.onclick=()=>toggleGalleryPhoto(photo.id,photo.is_published);
+
+    const del=document.createElement("button");
+    del.type="button";
+    del.textContent="Delete";
+    del.className="deleteBtn";
+    del.onclick=()=>deleteGalleryPhoto(photo.id,photo.image_path);
+
+    action.append(edit,toggle,del);
+    list.appendChild(tr);
+  });
+}
+
+function clearGalleryForm(){
+  document.getElementById("galleryEditId").value="";
+  document.getElementById("galleryTitle").value="";
+  document.getElementById("galleryImage").value="";
+  document.getElementById("gallerySortOrder").value="0";
+  document.getElementById("galleryMessage").textContent="";
+  const preview=document.getElementById("galleryPreview");
+  preview.src="";
+  preview.style.display="none";
+}
+
+function editGalleryPhoto(photo){
+  document.getElementById("galleryEditId").value=photo.id;
+  document.getElementById("galleryTitle").value=photo.title || "";
+  document.getElementById("galleryImage").value="";
+  document.getElementById("gallerySortOrder").value=photo.sort_order ?? 0;
+  document.getElementById("galleryMessage").textContent=
+    "Editing: "+(photo.title || "Gallery Photo")+" (નવો ફોટો પસંદ કરવો જરૂરી નથી.)";
+
+  const preview=document.getElementById("galleryPreview");
+  preview.src=getGalleryPublicUrl(photo.image_path);
+  preview.style.display="block";
+
+  document.getElementById("galleryManagement").scrollIntoView({
+    behavior:"smooth",block:"start"
+  });
+}
+
+document.getElementById("galleryImage").addEventListener("change",function(){
+  const file=this.files[0];
+  const preview=document.getElementById("galleryPreview");
+  if(!file){
+    preview.src="";
+    preview.style.display="none";
+    return;
+  }
+  if(!ALLOWED_GALLERY_IMAGE_TYPES.includes(file.type)){
+    alert("માત્ર JPG, PNG અથવા WEBP ફોટો પસંદ કરો.");
+    this.value="";
+    preview.style.display="none";
+    return;
+  }
+  if(file.size>MAX_GALLERY_IMAGE_SIZE){
+    alert("ફોટો 5 MB કરતાં નાનો હોવો જોઈએ.");
+    this.value="";
+    preview.style.display="none";
+    return;
+  }
+  preview.src=URL.createObjectURL(file);
+  preview.style.display="block";
+});
+
+async function saveGalleryPhoto(){
+  const msg=document.getElementById("galleryMessage");
+  const id=document.getElementById("galleryEditId").value;
+  const title=document.getElementById("galleryTitle").value.trim();
+  const file=document.getElementById("galleryImage").files[0];
+  const sortOrder=Number(document.getElementById("gallerySortOrder").value || 0);
+
+  if(!id && !file){
+    msg.textContent="નવો ફોટો Upload કરવા Photo પસંદ કરો.";
+    return;
+  }
+  if(file && !ALLOWED_GALLERY_IMAGE_TYPES.includes(file.type)){
+    msg.textContent="માત્ર JPG, PNG અથવા WEBP ફોટો જ પસંદ કરો.";
+    return;
+  }
+  if(file && file.size>MAX_GALLERY_IMAGE_SIZE){
+    msg.textContent="ફોટો 5 MB કરતાં નાનો હોવો જોઈએ.";
+    return;
+  }
+
+  msg.textContent="Saving Gallery Photo...";
+
+  let oldImagePath="";
+  let imagePath="";
+
+  if(id){
+    const {data,error}=await db.from("institute_gallery")
+      .select("image_path").eq("id",id).single();
+
+    if(error){
+      msg.textContent="Gallery Photo Load Error: "+error.message;
+      return;
+    }
+    oldImagePath=data.image_path || "";
+    imagePath=oldImagePath;
+  }
+
+  let newlyUploadedPath="";
+  if(file){
+    const safeFileName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    newlyUploadedPath="gallery/"+Date.now()+"_"+safeFileName;
+
+    const {error:uploadError}=await db.storage.from(GALLERY_BUCKET)
+      .upload(newlyUploadedPath,file,{
+        upsert:false,
+        contentType:file.type
+      });
+
+    if(uploadError){
+      msg.textContent="Gallery Photo Upload Error: "+uploadError.message;
+      return;
+    }
+    imagePath=newlyUploadedPath;
+  }
+
+  const record={
+    title,
+    image_path:imagePath,
+    sort_order:sortOrder
+  };
+
+  const result=id
+    ? await db.from("institute_gallery").update(record).eq("id",id)
+    : await db.from("institute_gallery").insert(record);
+
+  if(result.error){
+    if(newlyUploadedPath){
+      await db.storage.from(GALLERY_BUCKET).remove([newlyUploadedPath]);
+    }
+    msg.textContent="Gallery Save Error: "+result.error.message;
+    return;
+  }
+
+  if(newlyUploadedPath && oldImagePath && oldImagePath!==newlyUploadedPath){
+    const {error:removeError}=await db.storage.from(GALLERY_BUCKET).remove([oldImagePath]);
+    if(removeError){
+      msg.textContent="Photo Saved, but old photo cleanup failed: "+removeError.message;
+      await loadGalleryPhotos();
+      return;
+    }
+  }
+
+  msg.textContent="Gallery Photo Successfully Saved.";
+  clearGalleryForm();
+  await loadGalleryPhotos();
+}
+
+async function toggleGalleryPhoto(id,isPublished){
+  const {error}=await db.from("institute_gallery")
+    .update({is_published:!isPublished})
+    .eq("id",id);
+
+  if(error){
+    alert("Gallery Status Update Error: "+error.message);
+    return;
+  }
+  await loadGalleryPhotos();
+}
+
+async function deleteGalleryPhoto(id,imagePath){
+  if(!confirm("શું તમે આ Gallery Photo કાયમી Delete કરવા માંગો છો?"))return;
+
+  const {error}=await db.from("institute_gallery").delete().eq("id",id);
+  if(error){
+    alert("Gallery Delete Error: "+error.message);
+    return;
+  }
+
+  if(imagePath){
+    const {error:storageError}=await db.storage.from(GALLERY_BUCKET).remove([imagePath]);
+    if(storageError){
+      alert("Photo Record Delete થયું, પરંતુ Storage માંથી ફોટો Delete ન થયો: "+storageError.message);
+    }
+  }
+
+  clearGalleryForm();
+  await loadGalleryPhotos();
+}
+
+/* STUDY MATERIAL MANAGEMENT */
 let currentMaterialFilePath = "";
 let currentMaterialThumbnailPath = "";
 
@@ -520,27 +746,21 @@ async function loadMaterials(){
 
   (data || []).forEach(m=>{
     const tr = document.createElement("tr");
-
     const name = document.createElement("td");
     name.textContent = m.title || "";
-
     const category = document.createElement("td");
     category.textContent = m.category || "";
-
     const price = document.createElement("td");
     price.textContent = "₹"+m.price;
-
     const action = document.createElement("td");
     action.innerHTML = `
       <button type="button" data-action="edit">Edit</button>
       <button type="button" data-action="toggle">${m.is_published ? "Hide" : "Publish"}</button>
       <button type="button" data-action="delete">Delete</button>
     `;
-
     action.querySelector('[data-action="edit"]').onclick = ()=>editMaterial(m.id);
     action.querySelector('[data-action="toggle"]').onclick = ()=>toggleMaterial(m.id,m.is_published);
     action.querySelector('[data-action="delete"]').onclick = ()=>deleteMaterial(m.id);
-
     tr.append(name,category,price,action);
     list.appendChild(tr);
   });
@@ -549,21 +769,15 @@ async function loadMaterials(){
 async function editMaterial(id){
   const {data,error} = await db.from("study_materials")
     .select("*").eq("id",id).single();
-
-  if(error || !data){
-    alert("Material મળ્યું નથી.");
-    return;
-  }
+  if(error || !data){alert("Material મળ્યું નથી.");return;}
 
   document.getElementById("materialEditId").value = data.id;
   document.getElementById("materialTitle").value = data.title || "";
   document.getElementById("materialCategory").value = data.category || "";
   document.getElementById("materialDescription").value = data.description || "";
   document.getElementById("materialPrice").value = data.price || 50;
-
   currentMaterialFilePath = data.file_path || "";
   currentMaterialThumbnailPath = data.thumbnail_path || "";
-
   document.getElementById("materialMessage").textContent =
     "Editing: "+data.title+" (નવો PDF પસંદ કરવો જરૂરી નથી.)";
 }
@@ -576,10 +790,8 @@ function clearMaterialForm(){
   document.getElementById("materialPrice").value = 50;
   document.getElementById("materialFile").value = "";
   document.getElementById("materialThumbnail").value = "";
-
   currentMaterialFilePath = "";
   currentMaterialThumbnailPath = "";
-
   document.getElementById("materialMessage").textContent = "";
 }
 
@@ -592,52 +804,32 @@ async function saveMaterial(){
   const file = document.getElementById("materialFile").files[0];
   const thumbnail = document.getElementById("materialThumbnail").files[0];
 
-  if(!title || !category){
-    msg.textContent = "Material Name અને Category જરૂરી છે.";
-    return;
-  }
-
-  if(!id && !file){
-    msg.textContent = "નવો PDF File પસંદ કરો.";
-    return;
-  }
-
+  if(!title || !category){msg.textContent = "Material Name અને Category જરૂરી છે.";return;}
+  if(!id && !file){msg.textContent = "નવો PDF File પસંદ કરો.";return;}
   if(file && (file.type !== "application/pdf" || file.size > 20*1024*1024)){
-    msg.textContent = "PDF હોવો જોઈએ અને 20MB થી નાનો હોવો જોઈએ.";
-    return;
+    msg.textContent = "PDF હોવો જોઈએ અને 20MB થી નાનો હોવો જોઈએ.";return;
   }
 
   msg.textContent = "Saving...";
-
   let filePath = currentMaterialFilePath;
   let thumbnailPath = currentMaterialThumbnailPath;
 
   if(file){
     const path = "materials/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     const {error} = await db.storage.from("study-materials").upload(path,file);
-
-    if(error){
-      msg.textContent = "PDF Upload Error: "+error.message;
-      return;
-    }
+    if(error){msg.textContent = "PDF Upload Error: "+error.message;return;}
     filePath = path;
   }
 
   if(thumbnail){
     const path = "thumbnails/"+Date.now()+"_"+thumbnail.name.replace(/[^a-zA-Z0-9._-]/g,"_");
     const {error} = await db.storage.from("site-offers").upload(path,thumbnail);
-
-    if(error){
-      msg.textContent = "Thumbnail Upload Error: "+error.message;
-      return;
-    }
+    if(error){msg.textContent = "Thumbnail Upload Error: "+error.message;return;}
     thumbnailPath = path;
   }
 
   const record = {
-    title,
-    category,
-    description,
+    title,category,description,
     file_path:filePath,
     thumbnail_path:thumbnailPath || null,
     price:50
@@ -647,11 +839,7 @@ async function saveMaterial(){
     ? await db.from("study_materials").update(record).eq("id",id)
     : await db.from("study_materials").insert(record);
 
-  if(result.error){
-    msg.textContent = "Save Error: "+result.error.message;
-    return;
-  }
-
+  if(result.error){msg.textContent = "Save Error: "+result.error.message;return;}
   msg.textContent = "Material Successfully Saved.";
   clearMaterialForm();
   await loadMaterials();
@@ -660,42 +848,22 @@ async function saveMaterial(){
 async function toggleMaterial(id,isPublished){
   const {error} = await db.from("study_materials")
     .update({is_published:!isPublished}).eq("id",id);
-
-  if(error){
-    alert("Update Error: "+error.message);
-    return;
-  }
-
+  if(error){alert("Update Error: "+error.message);return;}
   await loadMaterials();
 }
 
 async function deleteMaterial(id){
   if(!confirm("આ Material Delete કરવું છે?")) return;
-
   const {data,error} = await db.from("study_materials")
     .select("file_path,thumbnail_path").eq("id",id).single();
-
-  if(error){
-    alert(error.message);
-    return;
-  }
+  if(error){alert(error.message);return;}
 
   const {error:deleteError} = await db.from("study_materials")
     .delete().eq("id",id);
+  if(deleteError){alert("Delete Error: "+deleteError.message);return;}
 
-  if(deleteError){
-    alert("Delete Error: "+deleteError.message);
-    return;
-  }
-
-  if(data.file_path){
-    await db.storage.from("study-materials").remove([data.file_path]);
-  }
-
-  if(data.thumbnail_path){
-    await db.storage.from("site-offers").remove([data.thumbnail_path]);
-  }
-
+  if(data.file_path) await db.storage.from("study-materials").remove([data.file_path]);
+  if(data.thumbnail_path) await db.storage.from("site-offers").remove([data.thumbnail_path]);
   await loadMaterials();
 }
 
@@ -706,18 +874,13 @@ async function loadMaterialOrders(){
   const {data:orders,error} = await db.from("material_orders")
     .select("*").order("created_at",{ascending:false});
 
-  if(error){
-    list.innerHTML = "<tr><td colspan='7'>"+error.message+"</td></tr>";
-    return;
-  }
+  if(error){list.innerHTML = "<tr><td colspan='7'>"+error.message+"</td></tr>";return;}
 
   const ids = [...new Set((orders || []).map(o=>o.material_id))];
   let materials = {};
 
   if(ids.length){
-    const {data} = await db.from("study_materials")
-      .select("id,title").in("id",ids);
-
+    const {data} = await db.from("study_materials").select("id,title").in("id",ids);
     (data || []).forEach(m=>materials[m.id]=m.title);
   }
 
@@ -727,13 +890,9 @@ async function loadMaterialOrders(){
     const tr = document.createElement("tr");
     const values = [
       materials[o.material_id] || "Deleted Material",
-      o.buyer_name,
-      o.mobile_number,
-      o.payment_reference,
-      "₹"+o.amount,
-      o.payment_status
+      o.buyer_name,o.mobile_number,o.payment_reference,
+      "₹"+o.amount,o.payment_status
     ];
-
     values.forEach(value=>{
       const td = document.createElement("td");
       td.textContent = value ?? "";
@@ -741,21 +900,17 @@ async function loadMaterialOrders(){
     });
 
     const action = document.createElement("td");
-
     if(o.payment_status === "pending"){
       const approve = document.createElement("button");
       approve.textContent = "Approve";
       approve.onclick = ()=>verifyMaterialOrder(o.id,"paid");
-
       const reject = document.createElement("button");
       reject.textContent = "Reject";
       reject.onclick = ()=>verifyMaterialOrder(o.id,"rejected");
-
       action.append(approve,reject);
     }else{
       action.textContent = "Completed";
     }
-
     tr.appendChild(action);
     list.appendChild(tr);
   });
@@ -763,7 +918,6 @@ async function loadMaterialOrders(){
 
 async function verifyMaterialOrder(id,status){
   if(!confirm("Payment "+status+" કરવું છે?")) return;
-
   const {data:{user}} = await db.auth.getUser();
 
   const {error} = await db.from("material_orders")
@@ -775,11 +929,7 @@ async function verifyMaterialOrder(id,status){
     .eq("id",id)
     .eq("payment_status","pending");
 
-  if(error){
-    alert("Payment Update Error: "+error.message);
-    return;
-  }
-
+  if(error){alert("Payment Update Error: "+error.message);return;}
   alert("Payment Status Updated.");
   await loadMaterialOrders();
 }
@@ -788,10 +938,8 @@ async function saveRegistrationFee(){
  const input=document.getElementById("registrationFee");
  const fee=Number(input.value);
  const msg=document.getElementById("feeMessage");
- if(!Number.isFinite(fee)||fee<=0){
-  alert("યોગ્ય Registration Fee દાખલ કરો.");
-  return;
- }
+ if(!Number.isFinite(fee)||fee<=0){alert("યોગ્ય Registration Fee દાખલ કરો.");return;}
+
  const {data,error}=await db.from("ccc_settings").upsert({
   setting_key:"registration_fee",
   setting_value:fee,
@@ -803,10 +951,7 @@ async function saveRegistrationFee(){
   alert("Fee Save Error: "+error.message);
   return;
  }
- if(!data){
-  msg.textContent="Fee save થયું નથી. Supabase permission તપાસો.";
-  return;
- }
+ if(!data){msg.textContent="Fee save થયું નથી. Supabase permission તપાસો.";return;}
  msg.textContent="Registration Fee Updated: ₹"+data.setting_value;
  alert("Registration Fee Successfully Updated.");
 }
@@ -860,10 +1005,7 @@ async function loadStudents(){
   .select("id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
   .order("created_at",{ascending:false});
 
- if(error){
-  message.textContent="Load Error: "+error.message;
-  return;
- }
+ if(error){message.textContent="Load Error: "+error.message;return;}
  studentsData=data||[];
 
  studentsData.forEach(s=>{
@@ -884,6 +1026,7 @@ async function loadStudents(){
    ["Certificate PDF",s.certificate_pdf_path],
    ["Marksheet PDF",s.marksheet_pdf_path]
   ];
+
   files.forEach(([label,path])=>{
    if(path){
     const b=document.createElement("button");
@@ -893,6 +1036,7 @@ async function loadStudents(){
     docs.appendChild(b);
    }
   });
+
   if(s.documents_available_at){
    const p=document.createElement("p");
    p.className="status";
@@ -907,7 +1051,6 @@ async function loadStudents(){
   details.appendChild(detailButton);
 
   const action=addCell(tr,"");
-
   const paid=document.createElement("button");
   paid.textContent="Mark Paid";
   paid.disabled=String(s.payment_status||"").toLowerCase()==="paid";
@@ -962,6 +1105,7 @@ function showDetails(s){
   ["Marksheet PDF",s.marksheet_pdf_path?"Uploaded":"Not Uploaded"],
   ["Documents Published",s.documents_available_at?"Yes":"No"]
  ];
+
  const box=document.getElementById("studentDetails");
  box.replaceChildren();
  fields.forEach(([label,value])=>{
@@ -1000,6 +1144,7 @@ async function saveStudent(){
  const id=document.getElementById("editId").value;
  const amount=document.getElementById("editAmount").value;
  const score=document.getElementById("editExamScore").value;
+
  const updates={
   student_name:document.getElementById("editName").value.trim(),
   mobile_number:document.getElementById("editMobile").value.trim(),
@@ -1015,12 +1160,14 @@ async function saveStudent(){
   certificate_number:document.getElementById("editCertificate").value.trim()||null,
   certificate_issue_date:document.getElementById("editCertificateDate").value||null
  };
+
  if(!updates.student_name||!updates.mobile_number){
   alert("Student Name અને Mobile Number જરૂરી છે.");return;
  }
  if(updates.aadhaar_last4&&!/^\d{4}$/.test(updates.aadhaar_last4)){
   alert("Aadhaar ના છેલ્લાં 4 અંક જ લખો.");return;
  }
+
  const {error}=await db.from("ccc_registrations").update(updates).eq("id",id);
  if(error){alert("Update Error: "+error.message);return;}
  alert("Student Details Updated Successfully.");
@@ -1030,8 +1177,7 @@ async function saveStudent(){
 
 function openUpload(s){
  if(String(s.payment_status||"").toLowerCase()!=="paid"){
-  alert("Student Payment Paid નથી.");
-  return;
+  alert("Student Payment Paid નથી.");return;
  }
  uploadStudent=s;
  document.getElementById("uploadStudentId").value=s.id;
@@ -1057,8 +1203,7 @@ function closeUpload(){
 async function uploadPdf(type){
  if(!uploadStudent)return;
  if(String(uploadStudent.payment_status||"").toLowerCase()!=="paid"){
-  alert("Student Payment Paid નથી.");
-  return;
+  alert("Student Payment Paid નથી.");return;
  }
 
  const isCertificate=type==="certificate";
@@ -1082,8 +1227,7 @@ async function uploadPdf(type){
  const path="admin-documents/"+uploadStudent.id+"/"+safeName;
 
  const {error:uploadError}=await db.storage.from(BUCKET).upload(path,file,{
-  contentType:"application/pdf",
-  upsert:false
+  contentType:"application/pdf",upsert:false
  });
  if(uploadError){
   status.textContent="Upload Failed";
@@ -1092,8 +1236,7 @@ async function uploadPdf(type){
  }
 
  const {error:updateError}=await db.from("ccc_registrations")
-  .update({[field]:path})
-  .eq("id",uploadStudent.id);
+  .update({[field]:path}).eq("id",uploadStudent.id);
 
  if(updateError){
   await db.storage.from(BUCKET).remove([path]);
@@ -1117,16 +1260,12 @@ async function uploadPdf(type){
 async function publishDocuments(){
  if(!uploadStudent)return;
  if(!uploadStudent.certificate_pdf_path||!uploadStudent.marksheet_pdf_path){
-  alert("Certificate અને Marksheet બંને PDF પહેલાં Upload કરો.");
-  return;
+  alert("Certificate અને Marksheet બંને PDF પહેલાં Upload કરો.");return;
  }
  if(String(uploadStudent.payment_status||"").toLowerCase()!=="paid"){
-  alert("Student Payment Paid નથી.");
-  return;
+  alert("Student Payment Paid નથી.");return;
  }
- if(!confirm("શું તમે બંને PDF Student Verification માટે Publish કરવા માંગો છો?")){
-  return;
- }
+ if(!confirm("શું તમે બંને PDF Student Verification માટે Publish કરવા માંગો છો?"))return;
 
  const publishTime=new Date().toISOString();
  const {data,error}=await db.from("ccc_registrations")
@@ -1136,10 +1275,7 @@ async function publishDocuments(){
   .maybeSingle();
 
  if(error){alert("Publish Error: "+error.message);return;}
- if(!data){
-  alert("Publish થયું નથી. Supabase permission અથવા Eligibility તપાસો.");
-  return;
- }
+ if(!data){alert("Publish થયું નથી. Supabase permission અથવા Eligibility તપાસો.");return;}
 
  uploadStudent.documents_available_at=data.documents_available_at;
  document.getElementById("publishStatus").textContent="Published Successfully";
@@ -1151,7 +1287,10 @@ async function publishDocuments(){
 async function deleteStudent(id,name){
  const confirmed=confirm("શું તમે "+name+" નો Registration Record કાયમી Delete કરવા માંગો છો?\n\nઆ કાર્યવાહી પાછી ફેરવી શકાશે નહીં.");
  if(!confirmed)return;
- const {data,error}=await db.from("ccc_registrations").delete().eq("id",id).select("id");
+
+ const {data,error}=await db.from("ccc_registrations")
+  .delete().eq("id",id).select("id");
+
  if(error){alert("Delete Error: "+error.message);return;}
  if(!data||data.length===0){
   alert("Record Delete થયો નથી. Supabase માં DELETE permission તપાસવી પડશે.");
@@ -1164,11 +1303,13 @@ async function deleteStudent(id,name){
 async function markPaid(id,button){
  if(!confirm("Test માટે Payment Paid કરવું છે?"))return;
  button.disabled=true;
+
  const {data,error}=await db.from("ccc_registrations")
   .update({payment_status:"paid",registration_status:"approved"})
   .eq("id",id)
   .select("id,payment_status,registration_status")
   .maybeSingle();
+
  if(error){
   alert("Update Failed: "+error.message);
   button.disabled=false;
