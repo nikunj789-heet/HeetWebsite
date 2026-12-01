@@ -154,6 +154,29 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <div style="overflow-x:auto"><table><thead><tr><th>Material</th><th>Buyer</th><th>Mobile</th><th>UTR</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="materialOrdersList"></tbody></table></div>
 </section>
 
+<section class="feeBox" id="videoManagement">
+<h3>Video Learning Management</h3>
+<input type="hidden" id="videoEditId">
+<label>Video Title</label><input id="videoTitle" type="text" maxlength="180" placeholder="Video title">
+<label>Description</label><textarea id="videoDescription" rows="3" style="width:100%;box-sizing:border-box" placeholder="Video description"></textarea>
+<label>Video Category</label>
+<select id="videoCategory" style="width:100%;padding:10px;margin:6px 0">
+<option value="teaching">Teaching Videos</option><option value="promotion">Promotion Videos</option><option value="institute">Institute Videos</option>
+</select>
+<label>Video Type</label>
+<select id="videoType" style="width:100%;padding:10px;margin:6px 0" onchange="updateVideoInput()">
+<option value="youtube">YouTube Link</option><option value="upload">Upload MP4 Video</option>
+</select>
+<div id="youtubeVideoInput"><label>YouTube URL</label><input id="videoYoutubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></div>
+<div id="mp4VideoInput" style="display:none"><label>MP4 Video (Maximum 50 MB)</label><input id="videoFile" type="file" accept="video/mp4"></div>
+<label>Display Order</label><input id="videoSortOrder" type="number" value="0" min="0">
+<button type="button" onclick="saveVideo()">Save Video</button>
+<button type="button" onclick="clearVideoForm()" style="background:#666">Clear</button>
+<p id="videoMessage" class="status"></p>
+<div style="overflow-x:auto"><table><thead><tr><th>Video</th><th>Category</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody id="videosList"></tbody></table></div>
+</section>
+
+
 <input type="text" id="searchStudent" placeholder="Search by Name or Mobile" oninput="searchStudents()">
 
 <div style="overflow-x:auto">
@@ -283,6 +306,7 @@ function showAdminPanel(){
  loadStudents();
  loadMaterials();
  loadMaterialOrders();
+ loadVideos();
 }
 
 async function loadRegistrationFee(){
@@ -933,6 +957,154 @@ async function verifyMaterialOrder(id,status){
   alert("Payment Status Updated.");
   await loadMaterialOrders();
 }
+
+/* VIDEO LEARNING MANAGEMENT */
+const VIDEO_BUCKET = "institute-videos";
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
+let currentVideoPath = "";
+
+function updateVideoInput(){
+  const type=document.getElementById("videoType").value;
+  document.getElementById("youtubeVideoInput").style.display=type==="youtube"?"block":"none";
+  document.getElementById("mp4VideoInput").style.display=type==="upload"?"block":"none";
+}
+
+function clearVideoForm(){
+  document.getElementById("videoEditId").value="";
+  document.getElementById("videoTitle").value="";
+  document.getElementById("videoDescription").value="";
+  document.getElementById("videoCategory").value="teaching";
+  document.getElementById("videoType").value="youtube";
+  document.getElementById("videoYoutubeUrl").value="";
+  document.getElementById("videoFile").value="";
+  document.getElementById("videoSortOrder").value="0";
+  document.getElementById("videoMessage").textContent="";
+  currentVideoPath="";
+  updateVideoInput();
+}
+
+async function loadVideos(){
+  const list=document.getElementById("videosList");
+  if(!list)return;
+  list.innerHTML="<tr><td colspan='5'>Loading videos...</td></tr>";
+  const {data,error}=await db.from("institute_videos").select("*").order("sort_order",{ascending:true});
+  if(error){list.innerHTML="<tr><td colspan='5'>Video Load Error: "+error.message+"</td></tr>";return;}
+  list.replaceChildren();
+  if(!data || data.length===0){
+    const tr=document.createElement("tr");
+    addCell(tr,"હજુ કોઈ Video ઉમેર્યો નથી.").colSpan=5;
+    list.appendChild(tr);
+    return;
+  }
+  const categoryNames={teaching:"Teaching",promotion:"Promotion",institute:"Institute"};
+  data.forEach(video=>{
+    const tr=document.createElement("tr");
+    addCell(tr,video.title||"");
+    addCell(tr,categoryNames[video.category]||video.category||"Teaching");
+    addCell(tr,video.video_type==="youtube"?"YouTube":"MP4 Upload");
+    addCell(tr,video.is_published?"Published":"Hidden");
+    const action=addCell(tr,"");
+    const edit=document.createElement("button");
+    edit.type="button";edit.textContent="Edit";edit.className="editBtn";
+    edit.onclick=()=>editVideo(video);
+    const toggle=document.createElement("button");
+    toggle.type="button";toggle.textContent=video.is_published?"Hide":"Publish";toggle.className="publishBtn";
+    toggle.onclick=()=>toggleVideo(video.id,video.is_published);
+    const del=document.createElement("button");
+    del.type="button";del.textContent="Delete";del.className="deleteBtn";
+    del.onclick=()=>deleteVideo(video.id,video.video_path);
+    action.append(edit,toggle,del);
+    list.appendChild(tr);
+  });
+}
+
+function editVideo(video){
+  document.getElementById("videoEditId").value=video.id;
+  document.getElementById("videoTitle").value=video.title||"";
+  document.getElementById("videoDescription").value=video.description||"";
+  document.getElementById("videoCategory").value=video.category||"teaching";
+  document.getElementById("videoType").value=video.video_type||"youtube";
+  document.getElementById("videoYoutubeUrl").value=video.youtube_url||"";
+  document.getElementById("videoFile").value="";
+  document.getElementById("videoSortOrder").value=video.sort_order??0;
+  currentVideoPath=video.video_path||"";
+  updateVideoInput();
+  document.getElementById("videoMessage").textContent="Editing: "+(video.title||"Video")+" (નવો MP4 પસંદ કરવો જરૂરી નથી.)";
+  document.getElementById("videoManagement").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function validYouTubeUrl(value){
+  try{
+    const url=new URL(value);
+    return ["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtu.be"].includes(url.hostname) && !!(url.searchParams.get("v") || url.hostname.includes("youtu.be") && url.pathname.length>1 || url.pathname.startsWith("/embed/"));
+  }catch(error){return false;}
+}
+
+async function saveVideo(){
+  const msg=document.getElementById("videoMessage");
+  const id=document.getElementById("videoEditId").value;
+  const title=document.getElementById("videoTitle").value.trim();
+  const description=document.getElementById("videoDescription").value.trim();
+  const category=document.getElementById("videoCategory").value;
+  const type=document.getElementById("videoType").value;
+  const youtubeUrl=document.getElementById("videoYoutubeUrl").value.trim();
+  const file=document.getElementById("videoFile").files[0];
+  if(!title){msg.textContent="Video Title જરૂરી છે.";return;}
+  if(type==="youtube"&&!validYouTubeUrl(youtubeUrl)){msg.textContent="યોગ્ય YouTube URL દાખલ કરો.";return;}
+  if(type==="upload"&&!file&&!currentVideoPath){msg.textContent="MP4 Video પસંદ કરો.";return;}
+  if(file&&(file.type!=="video/mp4"||file.size>MAX_VIDEO_SIZE)){msg.textContent="માત્ર MP4 Video અને 50 MB સુધીની ફાઇલ જ પસંદ કરો.";return;}
+  msg.textContent="Saving Video...";
+  let videoPath=currentVideoPath;
+  let newPath="";
+  if(type==="upload"&&file){
+    newPath="videos/"+Date.now()+"_"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const {error}=await db.storage.from(VIDEO_BUCKET).upload(newPath,file,{contentType:"video/mp4",upsert:false});
+    if(error){msg.textContent="Video Upload Error: "+error.message;return;}
+    videoPath=newPath;
+  }
+  if(type==="youtube")videoPath=null;
+  const record={
+    title,description,category,video_type:type,
+    video_path:type==="upload"?videoPath:null,
+    youtube_url:type==="youtube"?youtubeUrl:null,
+    sort_order:Number(document.getElementById("videoSortOrder").value||0)
+  };
+  const result=id
+    ? await db.from("institute_videos").update(record).eq("id",id)
+    : await db.from("institute_videos").insert(record);
+  if(result.error){
+    if(newPath)await db.storage.from(VIDEO_BUCKET).remove([newPath]);
+    msg.textContent="Video Save Error: "+result.error.message;
+    return;
+  }
+  if(currentVideoPath&&(type==="youtube"||newPath)&&currentVideoPath!==newPath){
+    const {error:removeError}=await db.storage.from(VIDEO_BUCKET).remove([currentVideoPath]);
+    if(removeError)msg.textContent="Video Saved, but old file cleanup failed: "+removeError.message;
+  }else{
+    msg.textContent="Video Successfully Saved.";
+  }
+  clearVideoForm();
+  await loadVideos();
+}
+
+async function toggleVideo(id,isPublished){
+  const {error}=await db.from("institute_videos").update({is_published:!isPublished}).eq("id",id);
+  if(error){alert("Video Status Update Error: "+error.message);return;}
+  await loadVideos();
+}
+
+async function deleteVideo(id,path){
+  if(!confirm("શું તમે આ Video કાયમી Delete કરવા માંગો છો?"))return;
+  const {error}=await db.from("institute_videos").delete().eq("id",id);
+  if(error){alert("Video Delete Error: "+error.message);return;}
+  if(path){
+    const {error:storageError}=await db.storage.from(VIDEO_BUCKET).remove([path]);
+    if(storageError)alert("Video Record Delete થયું, પરંતુ Storage માંથી Video Delete ન થયો: "+storageError.message);
+  }
+  clearVideoForm();
+  await loadVideos();
+}
+
 
 async function saveRegistrationFee(){
  const input=document.getElementById("registrationFee");
