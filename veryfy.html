@@ -1,113 +1,401 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HEET Certificate Verification</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-body{font-family:Arial;background:#eaf1f8;text-align:center;padding:40px 15px}
-.container{background:white;max-width:500px;margin:40px auto;padding:30px;border-radius:15px;box-shadow:0 4px 15px #ccc}
-h1{color:#123b70}
-input{width:90%;padding:13px;border:1px solid #ccc;border-radius:7px;font-size:16px;box-sizing:border-box}
-button{background:#167a42;color:white;border:0;padding:13px 25px;border-radius:7px;font-size:16px;cursor:pointer}
-#result{margin-top:20px}
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #eaf1f8;
+    text-align: center;
+    padding: 30px 15px;
+    margin: 0;
+}
+
+.container {
+    background: white;
+    max-width: 520px;
+    margin: 35px auto;
+    padding: 30px 22px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px #ccc;
+}
+
+h1 {
+    color: #123b70;
+    font-size: 25px;
+}
+
+h2 {
+    color: #167a42;
+}
+
+p {
+    line-height: 1.6;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 16px;
+    margin-top: 10px;
+}
+
+button {
+    background: #167a42;
+    color: white;
+    border: 0;
+    padding: 13px 22px;
+    border-radius: 7px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 8px 4px;
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+#result {
+    margin-top: 22px;
+    text-align: left;
+}
+
+.success {
+    color: #16803c;
+}
+
+.error {
+    color: #d00000;
+}
+
+.info {
+    color: #b36b00;
+}
+
+.result-card {
+    background: #f5f8fc;
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 15px;
+    overflow-wrap: anywhere;
+}
+
+.result-card p {
+    margin: 10px 0;
+}
+
+.pdf-button {
+    display: inline-block;
+    background: #123b70;
+    color: white;
+    text-decoration: none;
+    padding: 12px 16px;
+    border-radius: 7px;
+    margin: 7px 4px;
+    font-size: 14px;
+}
+
+.footer {
+    color: #666;
+    font-size: 13px;
+    margin-top: 25px;
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
-<h1>HEET COMPUTER EDUCATION</h1>
-<h2>Certificate Verification</h2>
-<p>Verify Your Certificate Online</p>
-<input type="text" id="certificateNumber"
-placeholder="Enter Certificate Number or Full Student Name">
-<br><br>
-<button id="verifyButton" onclick="verifyCertificate()">Verify Certificate</button>
-<div id="result"></div>
+
+    <h1>HEET COMPUTER EDUCATION</h1>
+
+    <h2>Certificate Verification</h2>
+
+    <p>Verify Your Certificate Online</p>
+
+    <input
+        type="text"
+        id="certificateNumber"
+        placeholder="Enter Certificate Number or Full Student Name"
+        autocomplete="off"
+    >
+
+    <br>
+
+    <button id="verifyButton" onclick="verifyCertificate()">
+        Verify Certificate
+    </button>
+
+    <div id="result" aria-live="polite"></div>
+
+    <div class="footer">
+        HEET Computer Education & Spoken English
+    </div>
+
 </div>
 
 <script>
-const API_URL="https://script.google.com/macros/s/AKfycbxT3j2p7DAdVqzTUUTsaJA1uxeTatHALB4YDVVxE-OeEdjiTxKG2Mqno_1cMJTd8H5N/exec";
+const SUPABASE_URL = "https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
 
-function verifyCertificate(){
- const number=document.getElementById("certificateNumber").value.trim().toUpperCase();
- const result=document.getElementById("result");
- const button=document.getElementById("verifyButton");
+const BUCKET = "ccc-student-documents";
 
- if(!number){result.textContent="Please Enter Certificate Number";result.style.color="red";return;}
-
- button.disabled=true;
- result.textContent="Checking Certificate...";
-
- const callback="certificateCallback";
- window[callback]=function(data){
-  const headers=data[0].map(h=>h.trim().toLowerCase());
-  const ni=headers.indexOf("certy_number");
-  const si=headers.indexOf("student_name");
-  const ci=headers.indexOf("course_name");
-  const vi=headers.indexOf("status");
-
-  if([ni,si,ci,vi].includes(-1)){
-   result.textContent="Sheet columns are incorrect.";
-   button.disabled=false;
-   delete window[callback];
-   return;
-  }
-
-  const rows = data.slice(1);
-const searchValue = number.replace(/\s+/g, " ").trim().toUpperCase();
-
-const certificateMatch = rows.find(row =>
-  String(row[ni] || "").trim().toUpperCase() === searchValue
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
 );
 
-let student = certificateMatch;
+function showMessage(message, className) {
+    const result = document.getElementById("result");
+    result.innerHTML = "";
 
-if (!student) {
-  const nameMatches = rows.filter(row =>
-    String(row[si] || "").trim().replace(/\s+/g, " ").toUpperCase() === searchValue
-  );
+    const p = document.createElement("p");
+    p.textContent = message;
+    p.className = className;
 
-  if (nameMatches.length === 1) {
-    student = nameMatches[0];
-  } else if (nameMatches.length > 1) {
-    result.textContent = "Multiple students found. Please enter Certificate Number.";
-    result.style.color = "orange";
-    button.disabled = false;
-    delete window[callback];
-    return;
-  }
-}
-  result.innerHTML="";
-  button.disabled=false;
-
-  if(student && String(student[vi]).trim().toLowerCase()==="valid"){
-   result.style.color="green";
-   const heading=document.createElement("h3");
-   heading.textContent="✓ VALID CERTIFICATE";
-   result.appendChild(heading);
-   [["Student Name",student[si]],["Certificate Number",student[ni]],["Course",student[ci]],["Status",student[vi]]].forEach(([label,value])=>{
-    const p=document.createElement("p");
-    p.textContent=label+": "+value;
     result.appendChild(p);
-   });
-  }else{
-   result.textContent="✗ CERTIFICATE NOT FOUND OR INVALID";
-   result.style.color="red";
-  }
-  delete window[callback];
- };
- const script=document.createElement("script");
- script.src=API_URL+"?callback="+callback;
- script.onerror=function(){
-  result.textContent="Unable to connect. Please try again.";
-  result.style.color="red";
-  button.disabled=false;
-  delete window[callback];
-  script.remove();
- };
- document.body.appendChild(script);
 }
+
+function normalizeText(value) {
+    return String(value || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase();
+}
+
+function getStoragePath(value) {
+    let path = String(value || "").trim();
+
+    if (!path) return "";
+
+    try {
+        if (path.startsWith("http://") || path.startsWith("https://")) {
+            const url = new URL(path);
+
+            const marker = "/storage/v1/object/";
+            const position = url.pathname.indexOf(marker);
+
+            if (position !== -1) {
+                let remaining = url.pathname.substring(
+                    position + marker.length
+                );
+
+                remaining = remaining.replace(
+                    /^(public|sign|authenticated)\//,
+                    ""
+                );
+
+                const bucketPrefix = BUCKET + "/";
+
+                if (remaining.startsWith(bucketPrefix)) {
+                    remaining = remaining.substring(bucketPrefix.length);
+                }
+
+                return decodeURIComponent(remaining);
+            }
+        }
+    } catch (error) {
+        console.error("Storage path parsing error:", error);
+    }
+
+    path = path.replace(/^\/+/, "");
+
+    if (path.startsWith(BUCKET + "/")) {
+        path = path.substring(BUCKET.length + 1);
+    }
+
+    return path;
+}
+
+function addDetail(container, label, value) {
+    const p = document.createElement("p");
+
+    const strong = document.createElement("strong");
+    strong.textContent = label + ": ";
+
+    const span = document.createElement("span");
+    span.textContent = value || "Not Available";
+
+    p.appendChild(strong);
+    p.appendChild(span);
+
+    container.appendChild(p);
+}
+
+async function addPdfButton(container, label, storedPath) {
+    const path = getStoragePath(storedPath);
+
+    if (!path) {
+        return false;
+    }
+
+    const { data, error } = await db.storage
+        .from(BUCKET)
+        .createSignedUrl(path, 300, {
+            download: false
+        });
+
+    if (error || !data || !data.signedUrl) {
+        console.error(label + " URL error:", error);
+        return false;
+    }
+
+    const link = document.createElement("a");
+
+    link.href = data.signedUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "pdf-button";
+    link.textContent = label;
+
+    container.appendChild(link);
+
+    return true;
+}
+
+async function verifyCertificate() {
+    const input = document.getElementById("certificateNumber");
+    const button = document.getElementById("verifyButton");
+
+    const searchValue = normalizeText(input.value);
+
+    if (!searchValue) {
+        showMessage(
+            "Please enter Certificate Number or Student Name.",
+            "error"
+        );
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Checking...";
+
+    showMessage("Checking Certificate...", "info");
+
+    try {
+        const { data, error } = await db.rpc(
+            "verify_ccc_certificate",
+            {
+                search_value: searchValue
+            }
+        );
+
+        if (error) {
+            console.error("Verification RPC error:", error);
+            showMessage(
+                "Unable to verify certificate. Please try again later.",
+                "error"
+            );
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            showMessage(
+                "✗ CERTIFICATE NOT FOUND OR NOT PUBLISHED",
+                "error"
+            );
+            return;
+        }
+
+        if (data.length > 1) {
+            showMessage(
+                "Multiple students found. Please enter Certificate Number.",
+                "info"
+            );
+            return;
+        }
+
+        const student = data[0];
+
+        const result = document.getElementById("result");
+        result.innerHTML = "";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "✓ VALID CERTIFICATE";
+        heading.className = "success";
+
+        result.appendChild(heading);
+
+        const card = document.createElement("div");
+        card.className = "result-card";
+
+        addDetail(card, "Student Name", student.student_name);
+        addDetail(card, "Certificate Number", student.certificate_number);
+
+        if (student.certificate_issue_date) {
+            addDetail(
+                card,
+                "Certificate Issue Date",
+                student.certificate_issue_date
+            );
+        }
+
+        result.appendChild(card);
+
+        const pdfSection = document.createElement("div");
+        pdfSection.style.textAlign = "center";
+        pdfSection.style.marginTop = "18px";
+
+        const certificateAvailable = await addPdfButton(
+            pdfSection,
+            "View Certificate PDF",
+            student.certificate_pdf_path
+        );
+
+        const marksheetAvailable = await addPdfButton(
+            pdfSection,
+            "View Marksheet PDF",
+            student.marksheet_pdf_path
+        );
+
+        result.appendChild(pdfSection);
+
+        if (!certificateAvailable || !marksheetAvailable) {
+            const warning = document.createElement("p");
+            warning.className = "info";
+            warning.textContent =
+                "Certificate details found, but one or more PDF files could not be opened. Please contact the institute.";
+
+            result.appendChild(warning);
+        }
+
+    } catch (error) {
+        console.error("Verification error:", error);
+
+        showMessage(
+            "Something went wrong. Please try again.",
+            "error"
+        );
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Verify Certificate";
+    }
+}
+
+document.getElementById("certificateNumber").addEventListener(
+    "keydown",
+    function(event) {
+        if (event.key === "Enter") {
+            verifyCertificate();
+        }
+    }
+);
 </script>
+
 </body>
 </html>
+```
