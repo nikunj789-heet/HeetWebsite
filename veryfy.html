@@ -137,7 +137,7 @@ button:disabled {
         placeholder="Enter Registered Mobile Number"
         inputmode="numeric"
         autocomplete="tel"
-        maxlength="15"
+        maxlength="20"
     >
 
     <br>
@@ -177,6 +177,21 @@ function showMessage(message, className) {
 
 function normalizeText(value) {
     return String(value || "").trim().toUpperCase();
+}
+
+// Mobile number normalize: remove spaces, dash and +91
+function normalizeMobile(value) {
+    let mobile = String(value || "").replace(/\D/g, "");
+
+    if (mobile.length === 12 && mobile.startsWith("91")) {
+        mobile = mobile.substring(2);
+    }
+
+    if (mobile.length === 11 && mobile.startsWith("0")) {
+        mobile = mobile.substring(1);
+    }
+
+    return mobile;
 }
 
 function addDetail(container, label, value) {
@@ -224,7 +239,7 @@ async function verifyCertificate() {
         normalizeText(certificateInput.value);
 
     const mobileNumber =
-        String(mobileInput.value || "").trim();
+        normalizeMobile(mobileInput.value);
 
     if (!certificateNumber) {
         showMessage(
@@ -235,7 +250,7 @@ async function verifyCertificate() {
         return;
     }
 
-    if (!mobileNumber) {
+    if (!mobileInput.value.trim()) {
         showMessage(
             "Please enter Registered Mobile Number.",
             "error"
@@ -244,9 +259,9 @@ async function verifyCertificate() {
         return;
     }
 
-    if (!/^\+?[0-9]{10,15}$/.test(mobileNumber)) {
+    if (!/^[0-9]{10}$/.test(mobileNumber)) {
         showMessage(
-            "Please enter a valid mobile number.",
+            "Please enter a valid 10-digit mobile number.",
             "error"
         );
         mobileInput.focus();
