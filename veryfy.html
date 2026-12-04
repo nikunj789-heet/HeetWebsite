@@ -1,10 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HEET Certificate Verification</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 * {
@@ -58,7 +59,7 @@ button {
     border-radius: 7px;
     font-size: 16px;
     cursor: pointer;
-    margin: 12px 4px;
+    margin: 8px 4px;
 }
 
 button:disabled {
@@ -127,17 +128,8 @@ button:disabled {
     <input
         type="text"
         id="certificateNumber"
-        placeholder="Enter Certificate Number"
+        placeholder="Enter Certificate Number or Full Student Name"
         autocomplete="off"
-    >
-
-    <input
-        type="tel"
-        id="mobileNumber"
-        placeholder="Enter Registered Mobile Number"
-        inputmode="numeric"
-        autocomplete="tel"
-        maxlength="20"
     >
 
     <br>
@@ -155,14 +147,15 @@ button:disabled {
 </div>
 
 <script>
-const SUPABASE_URL =
-    "https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_URL = "https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
 
-const SUPABASE_KEY =
-    "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+const BUCKET = "ccc-student-documents";
 
-const FUNCTION_URL =
-    SUPABASE_URL + "/functions/v1/super-api";
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
 
 function showMessage(message, className) {
     const result = document.getElementById("result");
@@ -176,22 +169,54 @@ function showMessage(message, className) {
 }
 
 function normalizeText(value) {
-    return String(value || "").trim().toUpperCase();
+    return String(value || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase();
 }
 
-// Mobile number normalize: remove spaces, dash and +91
-function normalizeMobile(value) {
-    let mobile = String(value || "").replace(/\D/g, "");
+function getStoragePath(value) {
+    let path = String(value || "").trim();
 
-    if (mobile.length === 12 && mobile.startsWith("91")) {
-        mobile = mobile.substring(2);
+    if (!path) return "";
+
+    try {
+        if (path.startsWith("http://") || path.startsWith("https://")) {
+            const url = new URL(path);
+
+            const marker = "/storage/v1/object/";
+            const position = url.pathname.indexOf(marker);
+
+            if (position !== -1) {
+                let remaining = url.pathname.substring(
+                    position + marker.length
+                );
+
+                remaining = remaining.replace(
+                    /^(public|sign|authenticated)\//,
+                    ""
+                );
+
+                const bucketPrefix = BUCKET + "/";
+
+                if (remaining.startsWith(bucketPrefix)) {
+                    remaining = remaining.substring(bucketPrefix.length);
+                }
+
+                return decodeURIComponent(remaining);
+            }
+        }
+    } catch (error) {
+        console.error("Storage path parsing error:", error);
     }
 
-    if (mobile.length === 11 && mobile.startsWith("0")) {
-        mobile = mobile.substring(1);
+    path = path.replace(/^\/+/, "");
+
+    if (path.startsWith(BUCKET + "/")) {
+        path = path.substring(BUCKET.length + 1);
     }
 
-    return mobile;
+    return path;
 }
 
 function addDetail(container, label, value) {
@@ -209,12 +234,27 @@ function addDetail(container, label, value) {
     container.appendChild(p);
 }
 
-function addPdfButton(container, label, url) {
-    if (!url) return false;
+async function addPdfButton(container, label, storedPath) {
+    const path = getStoragePath(storedPath);
+
+    if (!path) {
+        return false;
+    }
+
+    const { data, error } = await db.storage
+        .from(BUCKET)
+        .createSignedUrl(path, 300, {
+            download: false
+        });
+
+    if (error || !data || !data.signedUrl) {
+        console.error(label + " URL error:", error);
+        return false;
+    }
 
     const link = document.createElement("a");
 
-    link.href = url;
+    link.href = data.signedUrl;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.className = "pdf-button";
@@ -226,80 +266,58 @@ function addPdfButton(container, label, url) {
 }
 
 async function verifyCertificate() {
-    const certificateInput =
-        document.getElementById("certificateNumber");
+    const input = document.getElementById("certificateNumber");
+    const button = document.getElementById("verifyButton");
 
-    const mobileInput =
-        document.getElementById("mobileNumber");
+    const searchValue = normalizeText(input.value);
 
-    const button =
-        document.getElementById("verifyButton");
-
-    const certificateNumber =
-        normalizeText(certificateInput.value);
-
-    const mobileNumber =
-        normalizeMobile(mobileInput.value);
-
-    if (!certificateNumber) {
+    if (!searchValue) {
         showMessage(
-            "Please enter Certificate Number.",
+            "Please enter Certificate Number or Student Name.",
             "error"
         );
-        certificateInput.focus();
-        return;
-    }
-
-    if (!mobileInput.value.trim()) {
-        showMessage(
-            "Please enter Registered Mobile Number.",
-            "error"
-        );
-        mobileInput.focus();
-        return;
-    }
-
-    if (!/^[0-9]{10}$/.test(mobileNumber)) {
-        showMessage(
-            "Please enter a valid 10-digit mobile number.",
-            "error"
-        );
-        mobileInput.focus();
         return;
     }
 
     button.disabled = true;
     button.textContent = "Checking...";
 
-    showMessage(
-        "Verifying your details. Please wait...",
-        "info"
-    );
+    showMessage("Checking Certificate...", "info");
 
     try {
-        const response = await fetch(FUNCTION_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "apikey": SUPABASE_KEY,
-                "Authorization": "Bearer " + SUPABASE_KEY
-            },
-            body: JSON.stringify({
-                certificate_number: certificateNumber,
-                mobile_number: mobileNumber
-            })
-        });
+        const { data, error } = await db.rpc(
+            "verify_ccc_certificate",
+            {
+                search_value: searchValue
+            }
+        );
 
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
+        if (error) {
+            console.error("Verification RPC error:", error);
             showMessage(
-                data.error ||
-                "Details did not match or documents are unavailable.",
+                "Unable to verify certificate. Please try again later.",
                 "error"
             );
             return;
         }
+
+        if (!data || data.length === 0) {
+            showMessage(
+                "✗ CERTIFICATE NOT FOUND OR NOT PUBLISHED",
+                "error"
+            );
+            return;
+        }
+
+        if (data.length > 1) {
+            showMessage(
+                "Multiple students found. Please enter Certificate Number.",
+                "info"
+            );
+            return;
+        }
+
+        const student = data[0];
 
         const result = document.getElementById("result");
         result.innerHTML = "";
@@ -313,14 +331,14 @@ async function verifyCertificate() {
         const card = document.createElement("div");
         card.className = "result-card";
 
-        addDetail(card, "Student Name", data.student_name);
-        addDetail(card, "Certificate Number", data.certificate_number);
+        addDetail(card, "Student Name", student.student_name);
+        addDetail(card, "Certificate Number", student.certificate_number);
 
-        if (data.certificate_issue_date) {
+        if (student.certificate_issue_date) {
             addDetail(
                 card,
                 "Certificate Issue Date",
-                data.certificate_issue_date
+                student.certificate_issue_date
             );
         }
 
@@ -330,40 +348,34 @@ async function verifyCertificate() {
         pdfSection.style.textAlign = "center";
         pdfSection.style.marginTop = "18px";
 
-        const certificateAvailable = addPdfButton(
+        const certificateAvailable = await addPdfButton(
             pdfSection,
             "View Certificate PDF",
-            data.certificate_url
+            student.certificate_pdf_path
         );
 
-        const marksheetAvailable = addPdfButton(
+        const marksheetAvailable = await addPdfButton(
             pdfSection,
             "View Marksheet PDF",
-            data.marksheet_url
+            student.marksheet_pdf_path
         );
 
         result.appendChild(pdfSection);
 
         if (!certificateAvailable || !marksheetAvailable) {
-            showMessage(
-                "Certificate details found, but PDF files could not be opened. Please contact the institute.",
-                "info"
-            );
-        } else {
-            const note = document.createElement("p");
-            note.className = "info";
-            note.style.textAlign = "center";
-            note.textContent =
-                "PDF links are valid for 5 minutes only.";
+            const warning = document.createElement("p");
+            warning.className = "info";
+            warning.textContent =
+                "Certificate details found, but one or more PDF files could not be opened. Please contact the institute.";
 
-            result.appendChild(note);
+            result.appendChild(warning);
         }
 
     } catch (error) {
         console.error("Verification error:", error);
 
         showMessage(
-            "Unable to connect. Please try again later.",
+            "Something went wrong. Please try again.",
             "error"
         );
 
@@ -373,7 +385,7 @@ async function verifyCertificate() {
     }
 }
 
-document.getElementById("mobileNumber").addEventListener(
+document.getElementById("certificateNumber").addEventListener(
     "keydown",
     function(event) {
         if (event.key === "Enter") {
@@ -381,16 +393,8 @@ document.getElementById("mobileNumber").addEventListener(
         }
     }
 );
-
-document.getElementById("certificateNumber").addEventListener(
-    "keydown",
-    function(event) {
-        if (event.key === "Enter") {
-            document.getElementById("mobileNumber").focus();
-        }
-    }
-);
 </script>
 
 </body>
 </html>
+```
