@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heet Computer CCC Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f3f4f6;padding:15px;margin:0}
 .container{max-width:1200px;margin:20px auto;background:white;padding:20px;border-radius:10px}
@@ -41,6 +42,20 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
  .container{padding:12px;margin:8px auto}
  body{padding:7px}
 }
+
+.exam-help{background:#eef5ff;border-left:4px solid #174a8b;padding:10px;margin:10px 0;border-radius:5px}
+.exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.exam-grid>div{min-width:0}
+.exam-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:5px;box-sizing:border-box;margin:5px 0}
+.exam-table-wrap{overflow-x:auto}
+.exam-table-wrap table{min-width:800px}
+.exam-actions button{margin:3px}
+.exam-secondary{background:#666}
+.exam-danger{background:#b3261e}
+.exam-small{font-size:12px;color:#555}
+#examManagement textarea{width:100%;min-height:70px;padding:10px;box-sizing:border-box;border:1px solid #ccc;border-radius:5px}
+@media(max-width:650px){.exam-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -177,6 +192,90 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 </section>
 
 
+<section class="feeBox" id="examManagement">
+ <h3>CCC Exam Management</h3>
+ <div class="exam-help">
+  **OMR Subjects:** Computer Fundamental, MS Office 365 અને Email and Internet.
+  દરેક પ્રશ્ન માટે Gujarati અને English બંને ભાષામાં પ્રશ્ન તથા A-D વિકલ્પો આપો.
+  દરેક OMR પ્રશ્ન 2.5 Marks નો રહેશે. Excel માંથી એક વખતમાં વધુમાં વધુ 500 પ્રશ્નો Upload કરી શકાય છે.
+ </div>
+
+ <h4>1. Excel Question Upload</h4>
+ <p class="exam-small">પહેલાં Sample Excel Template Download કરો. તેમાં આપેલા Column નામ અને Subject નામ બદલશો નહીં. Questions Sheet માંથી જ પ્રશ્નો Upload થશે.</p>
+ <button type="button" onclick="downloadExamTemplate()">Download Sample Excel Template</button>
+ <label>Upload Questions Excel (.xlsx / .xls)</label>
+ <input id="examExcelFile" type="file" accept=".xlsx,.xls">
+ <button type="button" onclick="uploadExamExcel()">Upload Excel Questions</button>
+ <p id="examExcelMessage" class="status"></p>
+
+ <hr>
+ <h4>2. Subject-wise Question Bank</h4>
+ <input type="hidden" id="examQuestionEditId">
+ <label>Subject</label>
+ <select id="examQuestionSubject" class="exam-field">
+  <option value="Computer Fundamental">Computer Fundamental</option>
+  <option value="MS Office 365">MS Office 365</option>
+  <option value="Email and Internet">Email and Internet</option>
+ </select>
+ <div class="exam-grid">
+  <div><label>Question (Gujarati)</label><textarea id="examQuestionGu" placeholder="ગુજરાતીમાં પ્રશ્ન લખો"></textarea></div>
+  <div><label>Question (English)</label><textarea id="examQuestionEn" placeholder="Enter question in English"></textarea></div>
+ </div>
+ <h4>Options (A, B, C, D)</h4>
+ <div class="exam-grid">
+  <div><label>Option A - Gujarati</label><input id="examAgu" class="exam-field"></div>
+  <div><label>Option A - English</label><input id="examAen" class="exam-field"></div>
+  <div><label>Option B - Gujarati</label><input id="examBgu" class="exam-field"></div>
+  <div><label>Option B - English</label><input id="examBen" class="exam-field"></div>
+  <div><label>Option C - Gujarati</label><input id="examCgu" class="exam-field"></div>
+  <div><label>Option C - English</label><input id="examCen" class="exam-field"></div>
+  <div><label>Option D - Gujarati</label><input id="examDgu" class="exam-field"></div>
+  <div><label>Option D - English</label><input id="examDen" class="exam-field"></div>
+ </div>
+ <label>Correct Option</label>
+ <select id="examCorrectOption" class="exam-field">
+  <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+ </select>
+ <button type="button" onclick="saveExamQuestion()">Save Question</button>
+ <button type="button" class="exam-secondary" onclick="clearExamQuestionForm()">Clear Form</button>
+ <p id="examQuestionMessage" class="status"></p>
+
+ <label>Filter Questions by Subject</label>
+ <select id="examQuestionFilter" class="exam-field" onchange="loadExamQuestions()">
+  <option value="">All OMR Subjects</option>
+  <option value="Computer Fundamental">Computer Fundamental</option>
+  <option value="MS Office 365">MS Office 365</option>
+  <option value="Email and Internet">Email and Internet</option>
+ </select>
+ <button type="button" onclick="loadExamQuestions()">Refresh Question Bank</button>
+ <div class="exam-table-wrap">
+  <table>
+   <thead><tr><th>Subject</th><th>Question Gujarati</th><th>Question English</th><th>Correct</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="examQuestionsList"><tr><td colspan="6">Login પછી Questions Load થશે.</td></tr></tbody>
+  </table>
+ </div>
+
+ <hr>
+ <h4>3. Gujarati & English Typing Passage Management</h4>
+ <input type="hidden" id="typingPassageEditId">
+ <label>Typing Language</label>
+ <select id="typingPassageLanguage" class="exam-field">
+  <option value="Gujarati">Gujarati</option>
+  <option value="English">English</option>
+ </select>
+ <label>Typing Passage</label>
+ <textarea id="typingPassageText" rows="6" placeholder="અહીં Typing Passage લખો"></textarea>
+ <button type="button" onclick="saveTypingPassage()">Save Typing Passage</button>
+ <button type="button" class="exam-secondary" onclick="clearTypingPassageForm()">Clear</button>
+ <p id="typingPassageMessage" class="status"></p>
+ <div class="exam-table-wrap">
+  <table>
+   <thead><tr><th>Language</th><th>Passage</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="typingPassagesList"><tr><td colspan="4">Login પછી Passages Load થશે.</td></tr></tbody>
+  </table>
+ </div>
+</section>
+
 <input type="text" id="searchStudent" placeholder="Search by Name or Mobile" oninput="searchStudents()">
 
 <div style="overflow-x:auto">
@@ -307,6 +406,8 @@ function showAdminPanel(){
  loadMaterials();
  loadMaterialOrders();
  loadVideos();
+ loadExamQuestions();
+ loadTypingPassages();
 }
 
 async function loadRegistrationFee(){
@@ -1103,6 +1204,226 @@ async function deleteVideo(id,path){
   }
   clearVideoForm();
   await loadVideos();
+}
+
+
+
+/* CCC EXAM MANAGEMENT */
+const EXAM_API_FUNCTION = "ccc-exam-api";
+const EXAM_SUBJECTS = ["Computer Fundamental","MS Office 365","Email and Internet"];
+
+async function callExamApi(payload){
+ const {data,error}=await db.functions.invoke(EXAM_API_FUNCTION,{body:payload});
+ if(error) throw new Error(error.message || "Edge Function request failed");
+ if(data?.error) throw new Error(data.error);
+ if(!data?.success) throw new Error("API તરફથી સફળ જવાબ મળ્યો નથી.");
+ return data;
+}
+
+function downloadExamTemplate(){
+ if(typeof XLSX==="undefined"){alert("Excel Library Load થઈ નથી. Page Refresh કરીને ફરી પ્રયાસ કરો.");return;}
+ const headings=["subject","question_gu","question_en","A_gu","A_en","B_gu","B_en","C_gu","C_en","D_gu","D_en","correct_option"];
+ const sample=[
+  ["Computer Fundamental","કમ્પ્યુટરનું મગજ કોને કહેવાય છે?","Which is called the brain of a computer?","માઉસ","Mouse","CPU","CPU","કીબોર્ડ","Keyboard","મોનિટર","Monitor","B"],
+  ["MS Office 365","દસ્તાવેજ બનાવવા માટે કયું સોફ્ટવેર વપરાય છે?","Which software is used to create documents?","MS Word","MS Word","MS Excel","MS Excel","MS PowerPoint","MS PowerPoint","Paint","Paint","A"],
+  ["Email and Internet","ઈમેલ મોકલવા માટે શું જરૂરી છે?","What is required to send an email?","પ્રિન્ટર","Printer","ઈમેલ સરનામું","Email address","સ્કેનર","Scanner","સ્પીકર","Speaker","B"]
+ ];
+ const wb=XLSX.utils.book_new();
+ const ws=XLSX.utils.aoa_to_sheet([headings,...sample]);
+ ws["!cols"]=headings.map(()=>({wch:24}));
+ XLSX.utils.book_append_sheet(wb,ws,"Questions");
+ const info=XLSX.utils.aoa_to_sheet([
+  ["CCC EXAM QUESTION UPLOAD TEMPLATE"],
+  ["Questions Sheet માં દરેક row એક પ્રશ્ન છે."],
+  ["subject માટે exact નામ: Computer Fundamental | MS Office 365 | Email and Internet"],
+  ["Gujarati અને English પ્રશ્નો તથા A-D ના બંને ભાષાના વિકલ્પો ભરવા જરૂરી છે."],
+  ["correct_option માં માત્ર A, B, C અથવા D લખો."],
+  ["Sample rows બદલીને તમારા પ્રશ્નો લખો અથવા Sample rows delete કરો."],
+  ["એક વખતમાં વધુમાં વધુ 500 પ્રશ્નો Upload કરી શકાય છે."]
+ ]);
+ info["!cols"]=[{wch:100}];
+ XLSX.utils.book_append_sheet(wb,info,"Instructions");
+ XLSX.writeFile(wb,"Heet_CCC_Exam_Question_Template.xlsx");
+}
+
+function cleanExcelValue(value){return String(value??"").trim();}
+
+async function uploadExamExcel(){
+ const input=document.getElementById("examExcelFile");
+ const msg=document.getElementById("examExcelMessage");
+ const file=input.files?.[0];
+ if(!file){msg.textContent="પહેલાં Excel File પસંદ કરો.";return;}
+ if(!/\.(xlsx|xls)$/i.test(file.name)){msg.textContent="માત્ર .xlsx અથવા .xls ફાઇલ પસંદ કરો.";return;}
+ if(typeof XLSX==="undefined"){msg.textContent="Excel Library Load થઈ નથી. Page Refresh કરો.";return;}
+ msg.textContent="Excel File વાંચી રહ્યા છીએ...";
+ try{
+  const buffer=await file.arrayBuffer();
+  const workbook=XLSX.read(buffer,{type:"array"});
+  const sheet=workbook.Sheets["Questions"]||workbook.Sheets[workbook.SheetNames[0]];
+  if(!sheet)throw new Error("Excel માં Questions Sheet મળી નથી.");
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false});
+  if(!rows.length)throw new Error("Excel માં કોઈ પ્રશ્ન નથી.");
+  if(rows.length>500)throw new Error("એક વખતમાં વધુમાં વધુ 500 પ્રશ્નો Upload કરી શકાય છે.");
+  const questions=[],problems=[];
+  rows.forEach((row,index)=>{
+   const excelRow=index+2;
+   const subject=cleanExcelValue(row.subject);
+   const question_gu=cleanExcelValue(row.question_gu);
+   const question_en=cleanExcelValue(row.question_en);
+   const correct_option=cleanExcelValue(row.correct_option).toUpperCase();
+   const options={
+    A:{gu:cleanExcelValue(row.A_gu),en:cleanExcelValue(row.A_en)},
+    B:{gu:cleanExcelValue(row.B_gu),en:cleanExcelValue(row.B_en)},
+    C:{gu:cleanExcelValue(row.C_gu),en:cleanExcelValue(row.C_en)},
+    D:{gu:cleanExcelValue(row.D_gu),en:cleanExcelValue(row.D_en)}
+   };
+   const missing=[];
+   if(!EXAM_SUBJECTS.includes(subject))missing.push("subject");
+   if(!question_gu)missing.push("question_gu");
+   if(!question_en)missing.push("question_en");
+   ["A","B","C","D"].forEach(k=>{if(!options[k].gu)missing.push(k+"_gu");if(!options[k].en)missing.push(k+"_en");});
+   if(!["A","B","C","D"].includes(correct_option))missing.push("correct_option");
+   if(missing.length)problems.push("Excel Row "+excelRow+": "+missing.join(", "));
+   else questions.push({subject,question_gu,question_en,options,correct_option});
+  });
+  if(problems.length)throw new Error("આ વિગતો સુધારો:\n"+problems.slice(0,15).join("\n")+(problems.length>15?"\n...અને "+(problems.length-15)+" વધુ ભૂલો.":""));
+  msg.textContent=questions.length+" પ્રશ્નો Upload થઈ રહ્યા છે...";
+  const result=await callExamApi({action:"bulk_save_questions",questions});
+  msg.textContent=(result.inserted??result.count??questions.length)+" પ્રશ્નો સફળતાપૂર્વક Upload થયા.";
+  input.value="";
+  await loadExamQuestions();
+ }catch(error){msg.textContent="Excel Upload Error: "+error.message;}
+}
+
+function clearExamQuestionForm(){
+ document.getElementById("examQuestionEditId").value="";
+ document.getElementById("examQuestionSubject").value=EXAM_SUBJECTS[0];
+ document.getElementById("examQuestionGu").value="";
+ document.getElementById("examQuestionEn").value="";
+ ["Agu","Aen","Bgu","Ben","Cgu","Cen","Dgu","Den"].forEach(id=>document.getElementById("exam"+id).value="");
+ document.getElementById("examCorrectOption").value="A";
+ document.getElementById("examQuestionMessage").textContent="";
+}
+
+function examQuestionFromForm(){
+ return {
+  id:document.getElementById("examQuestionEditId").value||undefined,
+  subject:document.getElementById("examQuestionSubject").value,
+  question_gu:document.getElementById("examQuestionGu").value.trim(),
+  question_en:document.getElementById("examQuestionEn").value.trim(),
+  options:{
+   A:{gu:document.getElementById("examAgu").value.trim(),en:document.getElementById("examAen").value.trim()},
+   B:{gu:document.getElementById("examBgu").value.trim(),en:document.getElementById("examBen").value.trim()},
+   C:{gu:document.getElementById("examCgu").value.trim(),en:document.getElementById("examCen").value.trim()},
+   D:{gu:document.getElementById("examDgu").value.trim(),en:document.getElementById("examDen").value.trim()}
+  },
+  correct_option:document.getElementById("examCorrectOption").value
+ };
+}
+
+async function saveExamQuestion(){
+ const msg=document.getElementById("examQuestionMessage"),question=examQuestionFromForm(),missing=[];
+ if(!question.question_gu)missing.push("Gujarati Question");
+ if(!question.question_en)missing.push("English Question");
+ ["A","B","C","D"].forEach(k=>{if(!question.options[k].gu)missing.push("Option "+k+" Gujarati");if(!question.options[k].en)missing.push("Option "+k+" English");});
+ if(missing.length){msg.textContent="આ વિગતો જરૂરી છે: "+missing.join(", ");return;}
+ msg.textContent="Saving Question...";
+ try{
+  await callExamApi({action:"save_question",question});
+  msg.textContent=question.id?"Question Updated Successfully.":"Question Saved Successfully.";
+  clearExamQuestionForm();
+  await loadExamQuestions();
+ }catch(error){msg.textContent="Save Error: "+error.message;}
+}
+
+async function loadExamQuestions(){
+ const list=document.getElementById("examQuestionsList");if(!list)return;
+ list.innerHTML="<tr><td colspan='6'>Loading Questions...</td></tr>";
+ try{
+  const subject=document.getElementById("examQuestionFilter")?.value||"";
+  const result=await callExamApi({action:"list_questions"});
+  const all=Array.isArray(result.questions)?result.questions:[];
+  const filtered=subject?all.filter(q=>q.subject===subject):all;
+  list.replaceChildren();
+  if(!filtered.length){const tr=document.createElement("tr");addCell(tr,"હજુ કોઈ પ્રશ્ન ઉમેરવામાં આવ્યો નથી.").colSpan=6;list.appendChild(tr);return;}
+  filtered.forEach(q=>{
+   const tr=document.createElement("tr");
+   addCell(tr,q.subject);addCell(tr,q.question_gu);addCell(tr,q.question_en);addCell(tr,q.correct_option);addCell(tr,q.is_active===false?"Disabled":"Active");
+   const action=addCell(tr,"");action.className="exam-actions";
+   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.className="editBtn";edit.onclick=()=>editExamQuestion(q);
+   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=q.is_active===false?"Enable":"Disable";toggle.className="publishBtn";toggle.onclick=()=>toggleExamQuestion(q);
+   action.append(edit,toggle);list.appendChild(tr);
+  });
+ }catch(error){list.innerHTML="";const tr=document.createElement("tr");addCell(tr,"Question Load Error: "+error.message).colSpan=6;list.appendChild(tr);}
+}
+
+function editExamQuestion(q){
+ document.getElementById("examQuestionEditId").value=q.id;
+ document.getElementById("examQuestionSubject").value=q.subject;
+ document.getElementById("examQuestionGu").value=q.question_gu||"";
+ document.getElementById("examQuestionEn").value=q.question_en||"";
+ ["A","B","C","D"].forEach(k=>{document.getElementById("exam"+k+"gu").value=q.options?.[k]?.gu||"";document.getElementById("exam"+k+"en").value=q.options?.[k]?.en||"";});
+ document.getElementById("examCorrectOption").value=q.correct_option||"A";
+ document.getElementById("examQuestionMessage").textContent="Editing Question";
+ document.getElementById("examManagement").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function toggleExamQuestion(q){
+ try{await callExamApi({action:"save_question",question:{...q,is_active:q.is_active===false}});await loadExamQuestions();}
+ catch(error){alert("Question Status Error: "+error.message);}
+}
+
+function clearTypingPassageForm(){
+ document.getElementById("typingPassageEditId").value="";
+ document.getElementById("typingPassageLanguage").value="Gujarati";
+ document.getElementById("typingPassageText").value="";
+ document.getElementById("typingPassageMessage").textContent="";
+}
+
+async function loadTypingPassages(){
+ const list=document.getElementById("typingPassagesList");if(!list)return;
+ list.innerHTML="<tr><td colspan='4'>Loading Passages...</td></tr>";
+ try{
+  const result=await callExamApi({action:"list_passages"}),passages=Array.isArray(result.passages)?result.passages:[];
+  list.replaceChildren();
+  if(!passages.length){const tr=document.createElement("tr");addCell(tr,"હજુ કોઈ Typing Passage ઉમેર્યો નથી.").colSpan=4;list.appendChild(tr);return;}
+  passages.forEach(p=>{
+   const tr=document.createElement("tr");addCell(tr,p.language);addCell(tr,p.passage);addCell(tr,p.is_active===false?"Disabled":"Active");
+   const action=addCell(tr,"");action.className="exam-actions";
+   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.className="editBtn";edit.onclick=()=>editTypingPassage(p);
+   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=p.is_active===false?"Enable":"Disable";toggle.className="publishBtn";toggle.onclick=()=>toggleTypingPassage(p);
+   const del=document.createElement("button");del.type="button";del.textContent="Delete";del.className="deleteBtn";del.onclick=()=>deleteTypingPassage(p);
+   action.append(edit,toggle,del);list.appendChild(tr);
+  });
+ }catch(error){list.innerHTML="";const tr=document.createElement("tr");addCell(tr,"Passage Load Error: "+error.message).colSpan=4;list.appendChild(tr);}
+}
+
+function editTypingPassage(p){
+ document.getElementById("typingPassageEditId").value=p.id;
+ document.getElementById("typingPassageLanguage").value=p.language;
+ document.getElementById("typingPassageText").value=p.passage||"";
+ document.getElementById("typingPassageMessage").textContent="Editing "+p.language+" Passage";
+ document.getElementById("examManagement").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function saveTypingPassage(){
+ const msg=document.getElementById("typingPassageMessage");
+ const passage={id:document.getElementById("typingPassageEditId").value||undefined,language:document.getElementById("typingPassageLanguage").value,passage:document.getElementById("typingPassageText").value.trim()};
+ if(!passage.passage){msg.textContent="Typing Passage લખો.";return;}
+ msg.textContent="Saving Passage...";
+ try{await callExamApi({action:"save_passage",passage});msg.textContent="Typing Passage Successfully Saved.";clearTypingPassageForm();await loadTypingPassages();}
+ catch(error){msg.textContent="Passage Save Error: "+error.message;}
+}
+
+async function toggleTypingPassage(p){
+ try{await callExamApi({action:"save_passage",passage:{...p,is_active:p.is_active===false}});await loadTypingPassages();}
+ catch(error){alert("Passage Status Error: "+error.message);}
+}
+
+async function deleteTypingPassage(p){
+ if(!confirm("શું આ Typing Passage Delete કરવો છે?"))return;
+ try{await callExamApi({action:"delete_passage",id:p.id});await loadTypingPassages();}
+ catch(error){alert("Passage Delete Error: "+error.message);}
 }
 
 
