@@ -248,11 +248,14 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
   <option value="Email and Internet">Email and Internet</option>
  </select>
  <button type="button" onclick="loadExamQuestions()">Refresh Question Bank</button>
- <div class="exam-table-wrap">
-  <table>
-   <thead><tr><th>Subject</th><th>Question Gujarati</th><th>Question English</th><th>Correct</th><th>Status</th><th>Action</th></tr></thead>
-   <tbody id="examQuestionsList"><tr><td colspan="6">Login પછી Questions Load થશે.</td></tr></tbody>
-  </table>
+ <button type="button" id="toggleExamQuestionsButton" class="exam-secondary" aria-expanded="false" aria-controls="examQuestionListWrap" onclick="toggleExamQuestionList()">Show Questions</button>
+ <div id="examQuestionListWrap" style="display:none">
+  <div class="exam-table-wrap">
+   <table>
+    <thead><tr><th>Subject</th><th>Question Gujarati</th><th>Question English</th><th>Correct</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody id="examQuestionsList"><tr><td colspan="6">Login પછી Questions Load થશે.</td></tr></tbody>
+   </table>
+  </div>
  </div>
 
  <hr>
@@ -1334,6 +1337,16 @@ async function saveExamQuestion(){
   clearExamQuestionForm();
   await loadExamQuestions();
  }catch(error){msg.textContent="Save Error: "+error.message;}
+}
+
+function toggleExamQuestionList(){
+ const wrap=document.getElementById("examQuestionListWrap");
+ const button=document.getElementById("toggleExamQuestionsButton");
+ if(!wrap || !button)return;
+ const isHidden=wrap.style.display==="none" || getComputedStyle(wrap).display==="none";
+ wrap.style.display=isHidden?"block":"none";
+ button.textContent=isHidden?"Hide Questions":"Show Questions";
+ button.setAttribute("aria-expanded",String(isHidden));
 }
 
 async function loadExamQuestions(){
