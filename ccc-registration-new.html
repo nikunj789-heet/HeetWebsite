@@ -9,12 +9,17 @@
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Arial, sans-serif;
   background: #f4f6f9;
   margin: 0;
   padding: 20px;
 }
+
 .container {
   max-width: 550px;
   margin: auto;
@@ -22,26 +27,37 @@ body {
   padding: 22px;
   border-radius: 10px;
 }
+
 h2 {
   text-align: center;
   color: #174a8b;
 }
+
 label {
   display: block;
   margin-top: 14px;
   font-weight: bold;
 }
-input, select {
+
+input, select, textarea {
   width: 100%;
   padding: 11px;
   margin-top: 6px;
-  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 15px;
 }
+
+textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
 button, .pay-button {
   display: block;
   width: 100%;
   padding: 13px;
-  margin-top: 20px;
+  margin-top: 15px;
   border: 0;
   border-radius: 6px;
   background: #174a8b;
@@ -49,28 +65,69 @@ button, .pay-button {
   font-size: 16px;
   text-align: center;
   text-decoration: none;
-  box-sizing: border-box;
   cursor: pointer;
 }
+
 button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
 }
+
 #result {
   margin-top: 20px;
   overflow-wrap: anywhere;
 }
+
 .success {
   color: green;
   font-weight: bold;
 }
+
 .note {
   color: #9a3412;
   font-size: 14px;
+  line-height: 1.6;
 }
+
+.credentials {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+.credential-value {
+  font-size: 19px;
+  font-weight: bold;
+  color: #174a8b;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #9a3412;
+  padding: 12px;
+  border-radius: 6px;
+  line-height: 1.6;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.pay-button {
+  background: #15803d;
+}
+
+.copy-button {
+  background: #475569;
+}
+
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h2>Heet Computer - CCC Registration</h2>
@@ -78,22 +135,56 @@ button:disabled {
 <form id="cccForm" enctype="multipart/form-data">
 
 <label>Student Full Name</label>
-<input name="student_name" type="text" maxlength="100" required>
+<input
+  name="student_name"
+  type="text"
+  maxlength="100"
+  required
+>
 
 <label>Mobile Number</label>
-<input name="mobile_number" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" required>
+<input
+  name="mobile_number"
+  type="tel"
+  pattern="[6-9][0-9]{9}"
+  maxlength="10"
+  required
+>
 
-<label>Email</label>
-<input name="email_address" type="email" required>
+<label>Full Address</label>
+<textarea
+  name="address"
+  minlength="5"
+  maxlength="500"
+  required
+></textarea>
 
 <label>Aadhaar Last 4 Digits</label>
-<input name="aadhaar_last4" type="text" pattern="[0-9]{4}" maxlength="4" required>
+<input
+  name="aadhaar_last4"
+  type="text"
+  inputmode="numeric"
+  pattern="[0-9]{4}"
+  maxlength="4"
+  minlength="4"
+  required
+>
 
 <label>Student Photo</label>
-<input name="student_photo" type="file" accept=".jpg,.jpeg,.png" required>
+<input
+  name="student_photo"
+  type="file"
+  accept=".jpg,.jpeg,.png"
+  required
+>
 
 <label>Signature</label>
-<input name="signature" type="file" accept=".jpg,.jpeg,.png" required>
+<input
+  name="signature"
+  type="file"
+  accept=".jpg,.jpeg,.png"
+  required
+>
 
 <label>Marksheet Type</label>
 <select name="marksheet_type" required>
@@ -103,13 +194,26 @@ button:disabled {
 </select>
 
 <label>Upload Marksheet (10th અથવા 12th માંથી કોઈ એક)</label>
-<input name="marksheet_file" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
+<input
+  name="marksheet_file"
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+  required
+>
 
 <label>Graduation Marksheet (Optional)</label>
-<input name="marksheet_graduation" type="file" accept=".jpg,.jpeg,.png,.pdf">
+<input
+  name="marksheet_graduation"
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+>
 
 <label>Aadhaar Card (Optional)</label>
-<input name="aadhaar_card" type="file" accept=".jpg,.jpeg,.png,.pdf">
+<input
+  name="aadhaar_card"
+  type="file"
+  accept=".jpg,.jpeg,.png,.pdf"
+>
 
 <label>Certificate Date Option</label>
 <select name="certificate_date_option" required>
@@ -125,7 +229,9 @@ button:disabled {
      data-sitekey="0x4AAAAAAGC3EnBv354vN04H">
 </div>
 
-<button type="submit" id="submitButton">Submit Registration</button>
+<button type="submit" id="submitButton">
+  Submit Registration
+</button>
 
 </form>
 
@@ -134,37 +240,68 @@ button:disabled {
 </div>
 
 <script>
-document.getElementById("cccForm").addEventListener("submit", async function(e) {
+const API_URL =
+  "https://rwtdwtbxuoilzecerojm.supabase.co/functions/v1/ccc-student-registration";
+
+const form = document.getElementById("cccForm");
+const result = document.getElementById("result");
+const button = document.getElementById("submitButton");
+
+let registrationFee = 0;
+
+// Load current registration fee from Supabase
+async function loadRegistrationFee() {
+  try {
+    const response = await fetch(API_URL);
+    const data = await response.json();
+
+    if (!response.ok || !data.amount) {
+      throw new Error("Registration fee could not be loaded.");
+    }
+
+    registrationFee = Number(data.amount);
+
+  } catch (error) {
+    console.error("Fee loading error:", error);
+  }
+}
+
+loadRegistrationFee();
+
+form.addEventListener("submit", async function(e) {
   e.preventDefault();
 
-  const form = this;
-  const result = document.getElementById("result");
-  const button = document.getElementById("submitButton");
-
   if (!form.reportValidity()) return;
+
+  if (registrationFee <= 0) {
+    result.textContent =
+      "Registration Fee load થઈ નથી. કૃપા કરીને થોડા સમય પછી ફરી પ્રયત્ન કરો.";
+    return;
+  }
 
   button.disabled = true;
   result.textContent = "Submitting registration...";
 
   try {
-    const response = await fetch(
-      "https://rwtdwtbxuoilzecerojm.supabase.co/functions/v1/ccc-student-registration",
-      {
-        method: "POST",
-        body: new FormData(form)
-      }
-    );
+    const response = await fetch(API_URL, {
+      method: "POST",
+      body: new FormData(form)
+    });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Registration failed");
+      throw new Error(data.error || "Registration failed.");
     }
 
-    const registrationId = data.registration_id || data.id;
+    const registrationId = data.registration_id;
+    const password = data.password;
+    const amount = Number(data.amount);
 
-    if (!registrationId) {
-      throw new Error("Registration received, but Registration ID was not returned. Please contact Heet Computer before submitting again.");
+    if (!registrationId || !password || !Number.isFinite(amount)) {
+      throw new Error(
+        "Registration response incomplete. Please contact Heet Computer before submitting again."
+      );
     }
 
     form.hidden = true;
@@ -174,35 +311,104 @@ document.getElementById("cccForm").addEventListener("submit", async function(e) 
     heading.className = "success";
     heading.textContent = "Registration Successful!";
 
-    const idText = document.createElement("p");
-    idText.textContent = "Your Registration ID: " + registrationId;
+    const message = document.createElement("p");
+    message.textContent =
+      "તમારું CCC Registration સફળતાપૂર્વક થઈ ગયું છે.";
 
-    const amount = document.createElement("h3");
-    amount.textContent = "Registration Fee: ₹1,500";
+    const credentials = document.createElement("div");
+    credentials.className = "credentials";
+
+    const loginHeading = document.createElement("h3");
+    loginHeading.textContent = "Your Student Login Details";
+
+    const idLabel = document.createElement("p");
+    idLabel.textContent = "Registration ID:";
+
+    const idValue = document.createElement("div");
+    idValue.className = "credential-value";
+    idValue.textContent = registrationId;
+
+    const passwordLabel = document.createElement("p");
+    passwordLabel.textContent = "Your Password:";
+
+    const passwordValue = document.createElement("div");
+    passwordValue.className = "credential-value";
+    passwordValue.textContent = password;
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "copy-button";
+    copyButton.textContent = "Copy Registration ID & Password";
+
+    copyButton.addEventListener("click", async function() {
+      const details =
+        "Registration ID: " + registrationId +
+        "\nPassword: " + password;
+
+      try {
+        await navigator.clipboard.writeText(details);
+        copyButton.textContent = "Copied Successfully!";
+      } catch {
+        copyButton.textContent =
+          "Copy unavailable. Please save details manually.";
+      }
+    });
+
+    const warning = document.createElement("div");
+    warning.className = "warning";
+    warning.textContent =
+      "ખાસ સૂચના: તમારો Registration ID અને Password સાચવી રાખજો. આ Password ફરીથી બતાવવામાં નહીં આવે. ભૂલી જશો તો Forgot Password દ્વારા નવો Password મેળવી શકશો.";
+
+    credentials.append(
+      loginHeading,
+      idLabel,
+      idValue,
+      passwordLabel,
+      passwordValue,
+      copyButton,
+      warning
+    );
+
+    const amountHeading = document.createElement("h3");
+    amountHeading.textContent =
+      "Registration Fee: ₹" + amount.toLocaleString("en-IN");
 
     const payLink = document.createElement("a");
 
     const upiParams = new URLSearchParams({
       pa: "sadhunikunj78-2@oksbi",
       pn: "Heet Computer",
-      am: "1500",
+      am: amount.toFixed(2),
       cu: "INR",
       tn: "CCC Registration " + registrationId
     });
 
     payLink.href = "upi://pay?" + upiParams.toString();
     payLink.className = "pay-button";
-    payLink.textContent = "Pay ₹1,500 with UPI / Google Pay";
+    payLink.textContent =
+      "Pay ₹" + amount.toLocaleString("en-IN") +
+      " with UPI / Google Pay";
 
     const note = document.createElement("p");
     note.className = "note";
     note.textContent =
-      "Payment કર્યા પછી તમારો Transaction ID સાચવી રાખજો. Payment Heet Computer દ્વારા ચકાસ્યા પછી જ Paid ગણાશે.";
+      "Payment કર્યા પછી તમારો Transaction ID સાચવી રાખજો. Heet Computer દ્વારા Payment ચકાસ્યા પછી જ તમારું Payment Paid ગણાશે.";
 
-    result.append(heading, idText, amount, payLink, note);
+    result.append(
+      heading,
+      message,
+      credentials,
+      amountHeading,
+      payLink,
+      note
+    );
 
   } catch (error) {
-    result.textContent = error.message;
+    result.textContent =
+      error instanceof Error
+        ? error.message
+        : "Registration failed. Please try again.";
+
   } finally {
     button.disabled = false;
   }
