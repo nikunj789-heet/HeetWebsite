@@ -284,7 +284,7 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <div style="overflow-x:auto">
 <table>
 <thead>
-<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Payment</th><th>Documents</th><th>Details</th><th>Action</th></tr>
+<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Payment</th><th>Exam Eligibility</th><th>Documents</th><th>Details</th><th>Action</th></tr>
 </thead>
 <tbody id="students"></tbody>
 </table>
@@ -1508,7 +1508,7 @@ async function loadStudents(){
  tbody.replaceChildren();
 
  const {data,error}=await db.from("ccc_registrations")
-  .select("id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
+  .select("id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_eligibility,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
   .order("created_at",{ascending:false});
 
  if(error){message.textContent="Load Error: "+error.message;return;}
@@ -1520,6 +1520,24 @@ async function loadStudents(){
   addCell(tr,s.student_name);
   addCell(tr,s.mobile_number);
   addCell(tr,"₹"+(s.payment_amount??"")+" / "+(s.payment_status??""));
+
+  const eligibilityCell=addCell(tr,"");
+  const eligibilitySelect=document.createElement("select");
+  eligibilitySelect.className="exam-field";
+  eligibilitySelect.style.minWidth="125px";
+  ["Pending","Approved","Hold"].forEach(status=>{
+   const option=document.createElement("option");
+   option.value=status;
+   option.textContent=status;
+   eligibilitySelect.appendChild(option);
+  });
+  eligibilitySelect.value=["Pending","Approved","Hold"].includes(s.exam_eligibility)?s.exam_eligibility:"Pending";
+  const eligibilityButton=document.createElement("button");
+  eligibilityButton.type="button";
+  eligibilityButton.textContent="Save";
+  eligibilityButton.className="publishBtn";
+  eligibilityButton.onclick=()=>saveExamEligibility(s,eligibilitySelect,eligibilityButton);
+  eligibilityCell.append(eligibilitySelect,eligibilityButton);
 
   const docs=addCell(tr,"");
   const files=[
@@ -1604,6 +1622,7 @@ function showDetails(s){
   ["Aadhaar Last 4",s.aadhaar_last4],
   ["Registration Status",s.registration_status],
   ["Payment Amount","₹"+s.payment_amount],["Payment Status",s.payment_status],
+  ["Exam Eligibility",s.exam_eligibility||"Pending"],
   ["Exam Status",s.exam_status],["Exam Score",s.exam_score],
   ["Certificate Number",s.certificate_number],
   ["Certificate Issue Date",s.certificate_issue_date],
@@ -1827,6 +1846,38 @@ async function markPaid(id,button){
   return;
  }
  alert("Payment અને Registration Status Updated Successfully!");
+ await loadStudents();
+}
+
+async function saveExamEligibility(student,select,button){
+ const status=select.value;
+ if(status==="Approved" && String(student.payment_status||"").toLowerCase()!=="paid"){
+  alert("પહેલાં આ વિદ્યાર્થીનું Payment PAID કરો. Cash અથવા Online બંને માટે PAID Status જરૂરી છે.");
+  select.value=student.exam_eligibility||"Pending";
+  return;
+ }
+ if(!confirm(student.student_name+" માટે Exam Eligibility "+status+" કરવી છે?"))return;
+
+ button.disabled=true;
+ const {data,error}=await db.from("ccc_registrations")
+  .update({exam_eligibility:status})
+  .eq("id",student.id)
+  .select("id,exam_eligibility")
+  .maybeSingle();
+
+ if(error){
+  alert("Exam Eligibility Update Error: "+error.message);
+  button.disabled=false;
+  return;
+ }
+ if(!data){
+  alert("Exam Eligibility Update થયું નથી. Admin permission તપાસો.");
+  button.disabled=false;
+  return;
+ }
+
+ student.exam_eligibility=data.exam_eligibility;
+ alert("Exam Eligibility "+data.exam_eligibility+" તરીકે Update થઈ ગઈ.");
  await loadStudents();
 }
 
