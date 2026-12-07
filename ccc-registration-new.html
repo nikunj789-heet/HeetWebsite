@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="gu">
 <head>
@@ -9,17 +8,13 @@
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 body {
   font-family: Arial, sans-serif;
   background: #f4f6f9;
   margin: 0;
   padding: 20px;
 }
-
 .container {
   max-width: 550px;
   margin: auto;
@@ -27,18 +22,8 @@ body {
   padding: 22px;
   border-radius: 10px;
 }
-
-h2 {
-  text-align: center;
-  color: #174a8b;
-}
-
-label {
-  display: block;
-  margin-top: 14px;
-  font-weight: bold;
-}
-
+h2 { text-align: center; color: #174a8b; }
+label { display: block; margin-top: 14px; font-weight: bold; }
 input, select, textarea {
   width: 100%;
   padding: 11px;
@@ -47,12 +32,7 @@ input, select, textarea {
   border-radius: 5px;
   font-size: 15px;
 }
-
-textarea {
-  min-height: 85px;
-  resize: vertical;
-}
-
+textarea { min-height: 85px; resize: vertical; }
 button, .pay-button {
   display: block;
   width: 100%;
@@ -67,28 +47,10 @@ button, .pay-button {
   text-decoration: none;
   cursor: pointer;
 }
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-#result {
-  margin-top: 20px;
-  overflow-wrap: anywhere;
-}
-
-.success {
-  color: green;
-  font-weight: bold;
-}
-
-.note {
-  color: #9a3412;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+#result { margin-top: 20px; overflow-wrap: anywhere; }
+.success { color: green; font-weight: bold; }
+.note { color: #9a3412; font-size: 14px; line-height: 1.6; }
 .credentials {
   background: #eff6ff;
   border: 1px solid #93c5fd;
@@ -96,14 +58,12 @@ button:disabled {
   padding: 15px;
   margin-top: 15px;
 }
-
 .credential-value {
   font-size: 19px;
   font-weight: bold;
   color: #174a8b;
   overflow-wrap: anywhere;
 }
-
 .warning {
   background: #fff7ed;
   border: 1px solid #fdba74;
@@ -114,77 +74,43 @@ button:disabled {
   font-size: 14px;
   margin-top: 12px;
 }
-
-.pay-button {
-  background: #15803d;
-}
-
-.copy-button {
-  background: #475569;
-}
-
+.pay-button { background: #15803d; }
+.copy-button { background: #475569; }
 </style>
 </head>
-
 <body>
-
 <div class="container">
-
 <h2>Heet Computer - CCC Registration</h2>
 
 <form id="cccForm" enctype="multipart/form-data">
-
 <label>Student Full Name</label>
-<input
-  name="student_name"
-  type="text"
-  maxlength="100"
-  required
->
+<input name="student_name" type="text" maxlength="100" required>
 
 <label>Mobile Number</label>
-<input
-  name="mobile_number"
-  type="tel"
-  pattern="[6-9][0-9]{9}"
-  maxlength="10"
-  required
->
+<input name="mobile_number" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" required>
 
 <label>Full Address</label>
-<textarea
-  name="address"
-  minlength="5"
-  maxlength="500"
-  required
-></textarea>
+<textarea name="address" minlength="5" maxlength="500" required></textarea>
 
 <label>Aadhaar Last 4 Digits</label>
 <input
+  id="aadhaarLast4"
   name="aadhaar_last4"
   type="text"
   inputmode="numeric"
-  pattern="[0-9]{4}"
+  autocomplete="off"
   maxlength="4"
   minlength="4"
+  placeholder="Enter last 4 digits"
   required
 >
+<p class="note">આધાર કાર્ડના ફક્ત છેલ્લાં 4 અંક લખો.</p>
 
 <label>Student Photo</label>
-<input
-  name="student_photo"
-  type="file"
-  accept=".jpg,.jpeg,.png"
-  required
->
+<input name="student_photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
 
 <label>Signature</label>
-<input
-  name="signature"
-  type="file"
-  accept=".jpg,.jpeg,.png"
-  required
->
+<input name="signature" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
 
 <label>Marksheet Type</label>
 <select name="marksheet_type" required>
@@ -194,26 +120,13 @@ button:disabled {
 </select>
 
 <label>Upload Marksheet (10th અથવા 12th માંથી કોઈ એક)</label>
-<input
-  name="marksheet_file"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
-  required
->
+<input name="marksheet_file" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
 
 <label>Graduation Marksheet (Optional)</label>
-<input
-  name="marksheet_graduation"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
->
+<input name="marksheet_graduation" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
 
 <label>Aadhaar Card (Optional)</label>
-<input
-  name="aadhaar_card"
-  type="file"
-  accept=".jpg,.jpeg,.png,.pdf"
->
+<input name="aadhaar_card" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
 
 <label>Certificate Date Option</label>
 <select name="certificate_date_option" required>
@@ -224,19 +137,11 @@ button:disabled {
 </select>
 
 <br><br>
-
-<div class="cf-turnstile"
-     data-sitekey="0x4AAAAAAGC3EnBv354vN04H">
-</div>
-
-<button type="submit" id="submitButton">
-  Submit Registration
-</button>
-
+<div class="cf-turnstile" data-sitekey="0x4AAAAAAGC3EnBv354vN04H"></div>
+<button type="submit" id="submitButton">Submit Registration</button>
 </form>
 
 <div id="result" aria-live="polite"></div>
-
 </div>
 
 <script>
@@ -246,10 +151,15 @@ const API_URL =
 const form = document.getElementById("cccForm");
 const result = document.getElementById("result");
 const button = document.getElementById("submitButton");
+const aadhaarInput = document.getElementById("aadhaarLast4");
 
 let registrationFee = 0;
 
-// Load current registration fee from Supabase
+// Allow only digits and keep exactly up to 4 Aadhaar digits.
+aadhaarInput.addEventListener("input", function() {
+  this.value = this.value.replace(/\D/g, "").slice(0, 4);
+});
+
 async function loadRegistrationFee() {
   try {
     const response = await fetch(API_URL);
@@ -260,7 +170,6 @@ async function loadRegistrationFee() {
     }
 
     registrationFee = Number(data.amount);
-
   } catch (error) {
     console.error("Fee loading error:", error);
   }
@@ -270,6 +179,15 @@ loadRegistrationFee();
 
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
+
+  // Validate Aadhaar separately to avoid the browser's incorrect pattern popup.
+  aadhaarInput.value = aadhaarInput.value.replace(/\D/g, "").slice(0, 4);
+
+  if (!/^\d{4}$/.test(aadhaarInput.value)) {
+    result.textContent = "કૃપા કરીને આધાર કાર્ડના છેલ્લાં 4 અંક જ દાખલ કરો.";
+    aadhaarInput.focus();
+    return;
+  }
 
   if (!form.reportValidity()) return;
 
@@ -414,6 +332,5 @@ form.addEventListener("submit", async function(e) {
   }
 });
 </script>
-
 </body>
 </html>
