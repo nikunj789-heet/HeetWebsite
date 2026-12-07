@@ -1,0 +1,690 @@
+
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heet Computer - CCC Online Exam</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f3f6fb;
+  color:#172033;
+}
+header{
+  background:#123c69;
+  color:white;
+  padding:18px 15px;
+  text-align:center;
+}
+header h2{margin:0 0 6px}
+header p{margin:0;font-size:14px}
+.container{
+  max-width:900px;
+  margin:22px auto;
+  padding:0 14px;
+}
+.card{
+  background:white;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:18px;
+  box-shadow:0 3px 14px #0000000d;
+}
+h3{margin-top:0;color:#123c69}
+button{
+  border:0;
+  border-radius:7px;
+  padding:12px 20px;
+  background:#1266c3;
+  color:white;
+  font-size:15px;
+  cursor:pointer;
+  margin:5px 3px;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#64748b}
+.success{background:#16834b}
+.danger{background:#b42318}
+.hidden{display:none!important}
+.info{
+  background:#eaf3ff;
+  padding:12px;
+  border-radius:8px;
+  margin:12px 0;
+}
+.warning{
+  background:#fff4df;
+  padding:12px;
+  border-radius:8px;
+  margin:12px 0;
+}
+#message{
+  padding:12px;
+  margin:12px 0;
+  border-radius:8px;
+  display:none;
+  background:#fff0f0;
+  color:#a11;
+  white-space:pre-wrap;
+}
+.progress{
+  height:9px;
+  background:#e5e7eb;
+  border-radius:10px;
+  overflow:hidden;
+  margin:12px 0;
+}
+.progress-bar{
+  height:100%;
+  width:0;
+  background:#16834b;
+}
+.question-number{
+  color:#64748b;
+  font-weight:bold;
+  margin-bottom:12px;
+}
+.question-text{
+  font-size:19px;
+  font-weight:bold;
+  line-height:1.6;
+  margin:10px 0;
+}
+.option{
+  display:block;
+  border:1px solid #d5dce6;
+  border-radius:8px;
+  padding:13px;
+  margin:10px 0;
+  cursor:pointer;
+  line-height:1.5;
+}
+.option:has(input:checked){
+  border-color:#1266c3;
+  background:#eaf3ff;
+}
+.option input{margin-right:9px}
+.nav-buttons{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  margin-top:18px;
+}
+textarea{
+  width:100%;
+  min-height:220px;
+  padding:14px;
+  font-size:17px;
+  line-height:1.7;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  resize:vertical;
+}
+.passage{
+  background:#f1f5f9;
+  padding:16px;
+  border-radius:8px;
+  line-height:1.9;
+  white-space:pre-wrap;
+  margin:12px 0;
+  font-size:17px;
+}
+.timer{
+  font-size:19px;
+  font-weight:bold;
+  color:#123c69;
+}
+.result-number{
+  font-size:30px;
+  color:#16834b;
+  font-weight:bold;
+}
+footer{
+  text-align:center;
+  color:#64748b;
+  padding:20px;
+  font-size:13px;
+}
+@media(max-width:600px){
+  .card{padding:16px}
+  .question-text{font-size:17px}
+  button{padding:11px 14px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>HEET COMPUTER EDUCATION</h2>
+  <p>CCC Online Examination</p>
+</header>
+
+<div class="container">
+
+  <div id="message"></div>
+
+  <section id="loading" class="card">
+    <h3>CCC પરીક્ષા</h3>
+    <p>તમારી પરીક્ષાની વિગતો લોડ થઈ રહી છે. કૃપા કરીને રાહ જુઓ...</p>
+  </section>
+
+  <section id="loginRequired" class="card hidden">
+    <h3>Student Login જરૂરી છે</h3>
+    <p>પરીક્ષા આપવા માટે પહેલાં Student Login કરો.</p>
+    <button onclick="location.href='student-login.html'">Student Login</button>
+  </section>
+
+  <section id="instructions" class="card hidden">
+    <h3>CCC Online Exam</h3>
+    <div class="info">
+      <p><b>કુલ પ્રશ્નો:</b> 150 MCQ</p>
+      <p><b>MCQ માર્ક્સ:</b> 150</p>
+      <p><b>English Typing:</b> 25 માર્ક્સ (લક્ષ્ય 30 WPM)</p>
+      <p><b>Gujarati Typing:</b> 25 માર્ક્સ (લક્ષ્ય 20 WPM)</p>
+      <p><b>કુલ માર્ક્સ:</b> 200</p>
+    </div>
+    <div class="warning">
+      પરીક્ષા શરૂ કર્યા પછી પેજ બંધ ન કરશો અથવા Refresh ન કરશો.
+      દરેક પ્રશ્ન ધ્યાનથી વાંચીને જવાબ પસંદ કરશો.
+    </div>
+    <button id="beginButton" onclick="showFirstQuestion()">પરીક્ષા શરૂ કરો</button>
+  </section>
+
+  <section id="mcqSection" class="card hidden">
+    <h3>CCC Multiple Choice Questions</h3>
+    <div id="subjectName" class="info"></div>
+    <div id="questionProgress"></div>
+    <div class="progress">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+    <div id="questionNumber" class="question-number"></div>
+    <div id="questionGujarati" class="question-text"></div>
+    <div id="questionEnglish" class="question-text"></div>
+    <div id="options"></div>
+    <div class="nav-buttons">
+      <button class="secondary" id="previousButton" onclick="moveQuestion(-1)">પાછળ</button>
+      <button id="nextButton" onclick="moveQuestion(1)">આગળ</button>
+    </div>
+    <div style="text-align:center;margin-top:20px">
+      <button class="success" onclick="submitMCQ()">MCQ પરીક્ષા Submit કરો</button>
+    </div>
+  </section>
+
+  <section id="typingSection" class="card hidden">
+    <h3 id="typingHeading">Typing Test</h3>
+    <div class="info">
+      <p id="typingTarget"></p>
+      <p>કુલ માર્ક્સ: 25</p>
+      <p class="timer" id="typingTimer">સમય: 00:00</p>
+    </div>
+
+    <div id="typingStartArea">
+      <p>Typing શરૂ કરવા માટે નીચેનું બટન દબાવો. બટન દબાવ્યા પછી સમય ગણવાનું શરૂ થશે.</p>
+      <button onclick="beginTyping()">Typing શરૂ કરો</button>
+    </div>
+
+    <div id="typingWorkArea" class="hidden">
+      <h4>આ Passage નીચેના બોક્સમાં Type કરો:</h4>
+      <div id="typingPassage" class="passage"></div>
+      <textarea id="typedText" placeholder="અહીં Passage Type કરો..."></textarea>
+      <p class="warning">Submit કરતા પહેલાં તમારું Typing ચકાસી લેજો. Submit થયા પછી ફરીથી ફેરફાર કરી શકાશે નહીં.</p>
+      <button class="success" onclick="submitTyping()">Typing Submit કરો</button>
+    </div>
+  </section>
+
+  <section id="resultSection" class="card hidden">
+    <h3>CCC પરીક્ષાનું પરિણામ</h3>
+    <div id="resultDetails"></div>
+    <button class="secondary" onclick="loadFinalResult()">પરિણામ ફરીથી જુઓ</button>
+    <button onclick="location.href='student-login.html'">Student Dashboard</button>
+  </section>
+
+</div>
+
+<footer>
+  Heet Computer Education & Spoken English, Gandhinagar
+</footer>
+
+<script>
+const SUPABASE_URL = "https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+const FUNCTION_NAME = "ccc-student-exam-api";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let questions = [];
+let passages = {};
+let currentIndex = 0;
+let studentAnswers = {};
+let examId = null;
+let currentLanguage = "";
+let typingStartedAt = null;
+let timerInterval = null;
+
+function showMessage(message) {
+  const box = document.getElementById("message");
+  box.textContent = message;
+  box.style.display = "block";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function hideMessage() {
+  document.getElementById("message").style.display = "none";
+}
+
+function showSection(id) {
+  [
+    "loading",
+    "loginRequired",
+    "instructions",
+    "mcqSection",
+    "typingSection",
+    "resultSection"
+  ].forEach(section => {
+    document.getElementById(section).classList.add("hidden");
+  });
+
+  document.getElementById(id).classList.remove("hidden");
+  hideMessage();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function callAPI(action, extra = {}) {
+  const {data, error} = await supabaseClient.functions.invoke(
+    FUNCTION_NAME,
+    {
+      body: {
+        action,
+        ...extra
+      }
+    }
+  );
+
+  if (error) {
+    let message = error.message || "API request failed";
+
+    try {
+      if (error.context && typeof error.context.json === "function") {
+        const details = await error.context.json();
+        if (details.error) message = details.error;
+      }
+    } catch (_) {}
+
+    throw new Error(message);
+  }
+
+  if (data && data.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
+async function initializeExam() {
+  try {
+    const {data: sessionData} =
+      await supabaseClient.auth.getSession();
+
+    if (!sessionData.session) {
+      showSection("loginRequired");
+      return;
+    }
+
+    // જો પરીક્ષા અગાઉ પૂર્ણ થઈ ગઈ હોય તો નવી Attempt શરૂ ન કરવી.
+    const previous = await callAPI("my_result");
+
+    if (
+      previous.success &&
+      previous.result &&
+      previous.result.exam_status === "Completed"
+    ) {
+      displayResult(previous.result);
+      return;
+    }
+  } catch (error) {
+    // અગાઉનું પરિણામ ન હોય તો નવી પરીક્ષા શરૂ કરવાનો પ્રયાસ કરવો.
+  }
+
+  try {
+    const data = await callAPI("start_exam");
+
+    if (!data.success || !Array.isArray(data.questions)) {
+      throw new Error("Exam questions could not be loaded");
+    }
+
+    examId = data.exam_id;
+    questions = data.questions;
+    passages = data.passages || {};
+
+    const storageKey = "heet_ccc_answers_" + examId;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      studentAnswers = saved;
+    } catch (_) {
+      studentAnswers = {};
+    }
+
+    if (questions.length !== 150) {
+      throw new Error("150 પ્રશ્નો મળ્યા નથી. Admin નો સંપર્ક કરો.");
+    }
+
+    showSection("instructions");
+
+  } catch (error) {
+    showSection("loginRequired");
+    showMessage(error.message);
+  }
+}
+
+function saveLocalAnswers() {
+  if (!examId) return;
+
+  localStorage.setItem(
+    "heet_ccc_answers_" + examId,
+    JSON.stringify(studentAnswers)
+  );
+}
+
+function showFirstQuestion() {
+  if (!questions.length) {
+    showMessage("પ્રશ્નો ઉપલબ્ધ નથી.");
+    return;
+  }
+
+  currentIndex = 0;
+  renderQuestion();
+  showSection("mcqSection");
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+
+  document.getElementById("subjectName").textContent =
+    "વિષય: " + q.subject;
+
+  document.getElementById("questionNumber").textContent =
+    "પ્રશ્ન " + (currentIndex + 1) + " / " + questions.length;
+
+  document.getElementById("questionProgress").textContent =
+    "પૂર્ણ થયેલા પ્રશ્નો: " +
+    Object.keys(studentAnswers).length +
+    " / 150";
+
+  document.getElementById("progressBar").style.width =
+    ((currentIndex + 1) / questions.length * 100) + "%";
+
+  document.getElementById("questionGujarati").textContent =
+    q.question_gu || "";
+
+  document.getElementById("questionEnglish").textContent =
+    q.question_en || "";
+
+  const optionsBox = document.getElementById("options");
+  optionsBox.innerHTML = "";
+
+  ["A","B","C","D"].forEach(key => {
+    const option = q.options && q.options[key]
+      ? q.options[key]
+      : {};
+
+    const label = document.createElement("label");
+    label.className = "option";
+
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "questionAnswer";
+    radio.value = key;
+    radio.checked = studentAnswers[q.id] === key;
+
+    radio.addEventListener("change", () => {
+      studentAnswers[q.id] = key;
+      saveLocalAnswers();
+
+      document.getElementById("questionProgress").textContent =
+        "પૂર્ણ થયેલા પ્રશ્નો: " +
+        Object.keys(studentAnswers).length +
+        " / 150";
+    });
+
+    const text = document.createElement("span");
+    text.textContent =
+      key + ". " +
+      (option.gu || "") +
+      (option.en ? " / " + option.en : "");
+
+    label.appendChild(radio);
+    label.appendChild(text);
+    optionsBox.appendChild(label);
+  });
+
+  document.getElementById("previousButton").disabled =
+    currentIndex === 0;
+
+  document.getElementById("nextButton").disabled =
+    currentIndex === questions.length - 1;
+}
+
+function moveQuestion(direction) {
+  const next = currentIndex + direction;
+
+  if (next < 0 || next >= questions.length) return;
+
+  currentIndex = next;
+  renderQuestion();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function submitMCQ() {
+  const unanswered = questions.filter(
+    q => !studentAnswers[q.id]
+  ).length;
+
+  const confirmed = confirm(
+    "બાકી પ્રશ્નો: " + unanswered +
+    "\nશું તમે MCQ પરીક્ષા Submit કરવા માંગો છો?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const data = await callAPI("submit_mcq", {
+      answers: studentAnswers
+    });
+
+    if (!data.success) {
+      throw new Error("MCQ submission failed");
+    }
+
+    alert(
+      "MCQ Submit થઈ ગઈ.\n" +
+      "સાચા જવાબ: " + data.correct_answers +
+      "\nMCQ માર્ક્સ: " + data.mcq_marks + " / 150"
+    );
+
+    startTypingSequence();
+
+  } catch (error) {
+    if (
+      error.message.toLowerCase().includes("already submitted")
+    ) {
+      startTypingSequence();
+      return;
+    }
+
+    showMessage(error.message);
+  }
+}
+
+function startTypingSequence() {
+  showTypingScreen("English");
+}
+
+function showTypingScreen(language) {
+  currentLanguage = language;
+
+  const target = language === "English" ? 30 : 20;
+
+  document.getElementById("typingHeading").textContent =
+    language + " Typing Test";
+
+  document.getElementById("typingTarget").textContent =
+    "લક્ષ્ય Speed: " + target + " WPM";
+
+  document.getElementById("typingStartArea").classList.remove("hidden");
+  document.getElementById("typingWorkArea").classList.add("hidden");
+  document.getElementById("typedText").value = "";
+
+  showSection("typingSection");
+}
+
+async function beginTyping() {
+  try {
+    const data = await callAPI("start_typing", {
+      language: currentLanguage
+    });
+
+    if (!data.success || !data.passage) {
+      throw new Error("Typing passage મળ્યો નથી.");
+    }
+
+    typingStartedAt = data.started_at;
+
+    document.getElementById("typingPassage").textContent =
+      data.passage;
+
+    document.getElementById("typingStartArea").classList.add("hidden");
+    document.getElementById("typingWorkArea").classList.remove("hidden");
+
+    startTimer();
+
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+
+  function update() {
+    const seconds = Math.max(
+      0,
+      Math.floor((Date.now() - new Date(typingStartedAt).getTime()) / 1000)
+    );
+
+    const minutes = Math.floor(seconds / 60);
+    const remaining = seconds % 60;
+
+    document.getElementById("typingTimer").textContent =
+      "સમય: " +
+      String(minutes).padStart(2,"0") +
+      ":" +
+      String(remaining).padStart(2,"0");
+  }
+
+  update();
+  timerInterval = setInterval(update,1000);
+}
+
+async function submitTyping() {
+  const typedText = document.getElementById("typedText").value;
+
+  if (!typedText.trim()) {
+    showMessage("કૃપા કરીને Typing કરો.");
+    return;
+  }
+
+  if (!confirm("શું તમે Typing Test Submit કરવા માંગો છો?")) {
+    return;
+  }
+
+  try {
+    const data = await callAPI("submit_typing", {
+      language: currentLanguage,
+      typed_text: typedText
+    });
+
+    if (timerInterval) clearInterval(timerInterval);
+
+    alert(
+      currentLanguage + " Typing Result\n" +
+      "Speed: " + data.speed_wpm + " WPM\n" +
+      "Accuracy: " + data.accuracy_percent + "%\n" +
+      "માર્ક્સ: " + data.automatic_marks + " / 25"
+    );
+
+    if (currentLanguage === "English") {
+      showTypingScreen("Gujarati");
+    } else {
+      await loadFinalResult();
+    }
+
+  } catch (error) {
+    if (
+      error.message.toLowerCase().includes("already submitted")
+    ) {
+      if (currentLanguage === "English") {
+        showTypingScreen("Gujarati");
+      } else {
+        await loadFinalResult();
+      }
+      return;
+    }
+
+    showMessage(error.message);
+  }
+}
+
+async function loadFinalResult() {
+  try {
+    const data = await callAPI("my_result");
+
+    if (!data.success) {
+      throw new Error("Result મળ્યું નથી.");
+    }
+
+    displayResult(data.result);
+
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+function displayResult(result) {
+  if (timerInterval) clearInterval(timerInterval);
+
+  const english = Number(result.english_marks || 0);
+  const gujarati = Number(result.gujarati_marks || 0);
+  const mcq = Number(result.mcq_marks || result.correct_answers || 0);
+  const total = Number(result.obtained_marks || 0);
+
+  document.getElementById("resultDetails").innerHTML = `
+    <div class="info">
+      <p>MCQ Marks: <b>${mcq} / 150</b></p>
+      <p>English Typing: <b>${english} / 25</b></p>
+      <p>Gujarati Typing: <b>${gujarati} / 25</b></p>
+    </div>
+    <h3>કુલ પરિણામ</h3>
+    <div class="result-number">${total} / 200</div>
+    <p><b>Percentage:</b> ${Number(result.percentage || 0).toFixed(2)}%</p>
+    <p><b>Status:</b> ${result.exam_status || "In Progress"}</p>
+    <p class="info">Admin દ્વારા માર્ક્સમાં ફેરફાર કરવામાં આવે તો નવી વિગતો જોવા માટે પરિણામ ફરીથી જુઓ.</p>
+  `;
+
+  showSection("resultSection");
+}
+
+initializeExam();
+</script>
+
+</body>
+</html>
