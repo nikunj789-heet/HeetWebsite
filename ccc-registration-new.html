@@ -92,20 +92,6 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 <label>Full Address</label>
 <textarea name="address" minlength="5" maxlength="500" required></textarea>
 
-<label>Aadhaar Last 4 Digits</label>
-<input
-  id="aadhaarLast4"
-  name="aadhaar_last4"
-  type="text"
-  inputmode="numeric"
-  autocomplete="off"
-  maxlength="4"
-  minlength="4"
-  placeholder="Enter last 4 digits"
-  required
->
-<p class="note">આધાર કાર્ડના ફક્ત છેલ્લાં 4 અંક લખો.</p>
-
 <label>Student Photo</label>
 <input name="student_photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
 
@@ -151,14 +137,8 @@ const API_URL =
 const form = document.getElementById("cccForm");
 const result = document.getElementById("result");
 const button = document.getElementById("submitButton");
-const aadhaarInput = document.getElementById("aadhaarLast4");
 
 let registrationFee = 0;
-
-// Allow only digits and keep exactly up to 4 Aadhaar digits.
-aadhaarInput.addEventListener("input", function() {
-  this.value = this.value.replace(/\D/g, "").slice(0, 4);
-});
 
 async function loadRegistrationFee() {
   try {
@@ -179,15 +159,6 @@ loadRegistrationFee();
 
 form.addEventListener("submit", async function(e) {
   e.preventDefault();
-
-  // Validate Aadhaar separately to avoid the browser's incorrect pattern popup.
-  aadhaarInput.value = aadhaarInput.value.replace(/\D/g, "").slice(0, 4);
-
-  if (!/^\d{4}$/.test(aadhaarInput.value)) {
-    result.textContent = "કૃપા કરીને આધાર કાર્ડના છેલ્લાં 4 અંક જ દાખલ કરો.";
-    aadhaarInput.focus();
-    return;
-  }
 
   if (!form.reportValidity()) return;
 
@@ -261,7 +232,7 @@ form.addEventListener("submit", async function(e) {
     copyButton.addEventListener("click", async function() {
       const details =
         "Registration ID: " + registrationId +
-        "\nPassword: " + password;
+        "\\nPassword: " + password;
 
       try {
         await navigator.clipboard.writeText(details);
