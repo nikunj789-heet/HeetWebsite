@@ -17,8 +17,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 table{width:100%;border-collapse:collapse;margin-top:20px;min-width:950px}
 th,td{border:1px solid #ddd;padding:9px;text-align:left}
 th{background:#174a8b;color:white}
-#panel,#resetPanel,#studentModal,#editModal,#uploadModal{display:none}
-#studentModal,#editModal,#uploadModal{background:white;border:1px solid #ccc;border-radius:10px;padding:18px;margin:15px auto;max-width:700px}
+#panel,#resetPanel,#studentModal,#editModal,#uploadModal,#credentialsModal{display:none}
+#studentModal,#editModal,#uploadModal,#credentialsModal{background:white;border:1px solid #ccc;border-radius:10px;padding:18px;margin:15px auto;max-width:700px}
 .password-row{display:flex;gap:6px;align-items:center}
 .password-row input{flex:1}
 .password-row button{white-space:nowrap}
@@ -295,6 +295,17 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <h3>Student Full Details</h3>
 <div id="studentDetails"></div>
 <button type="button" onclick="closeDetails()">Close</button>
+</div>
+
+<div id="credentialsModal">
+<h3>Student Login Credentials</h3>
+<p id="credentialsStudentInfo"></p>
+<label>Login ID (Mobile Number)</label>
+<input id="credentialsLoginId" type="text" readonly onclick="this.select()">
+<label>Temporary Password</label>
+<input id="credentialsTemporaryPassword" type="text" readonly onclick="this.select()">
+<p class="status">આ Temporary Password વિદ્યાર્થીને સુરક્ષિત રીતે આપો. ફરીથી credentials બનાવશો તો નવો Password લાગુ થશે.</p>
+<button type="button" onclick="closeCredentialsModal()">Close</button>
 </div>
 
 <div id="editModal">
@@ -1508,7 +1519,7 @@ async function loadStudents(){
  tbody.replaceChildren();
 
  const {data,error}=await db.from("ccc_registrations")
-  .select("id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_eligibility,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
+  .select("id,registration_number,auth_user_id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_eligibility,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
   .order("created_at",{ascending:false});
 
  if(error){message.textContent="Load Error: "+error.message;return;}
@@ -1600,6 +1611,13 @@ async function loadStudents(){
    action.appendChild(p);
   }
 
+  const credentials=document.createElement("button");
+  credentials.type="button";
+  credentials.textContent="Login Credentials";
+  credentials.className="publishBtn";
+  credentials.onclick=()=>createStudentCredentials(s,credentials);
+  action.appendChild(credentials);
+
   const del=document.createElement("button");
   del.textContent="Delete";
   del.className="deleteBtn";
@@ -1611,6 +1629,64 @@ async function loadStudents(){
 
  message.textContent="Total registrations: "+studentsData.length;
  searchStudents();
+}
+
+async function createStudentCredentials(student,button){
+ if(!student || !student.id){
+  alert("Student Registration ID મળ્યો નથી.");
+  return;
+ }
+
+ const confirmed=confirm(
+  student.student_name+" (Registration ID: "+student.id+") માટે Login Credentials બનાવવાના છે?\n\nજો Login Account પહેલેથી હશે તો તેનો Temporary Password Reset થશે."
+ );
+ if(!confirmed)return;
+
+ button.disabled=true;
+ button.textContent="Please wait...";
+
+ try{
+  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials",{
+   body:{registration_id:Number(student.id)}
+  });
+
+  if(error){
+   let detail=error.message || "Function request failed.";
+   try{
+    const response=error.context;
+    if(response && typeof response.json==="function"){
+     const body=await response.json();
+     if(body?.error)detail=body.error;
+    }
+   }catch(e){}
+   alert("Login Credentials Error: "+detail);
+   return;
+  }
+
+  if(!data?.success || !data?.login_id || !data?.temporary_password){
+   alert("Login Credentials તૈયાર થયા નથી. Supabase Function નો response તપાસો.");
+   return;
+  }
+
+  document.getElementById("credentialsStudentInfo").textContent=
+   "Student: "+(data.student_name || student.student_name)+" | Registration ID: "+data.registration_id;
+  document.getElementById("credentialsLoginId").value=data.login_id;
+  document.getElementById("credentialsTemporaryPassword").value=data.temporary_password;
+  document.getElementById("credentialsModal").style.display="block";
+  document.getElementById("credentialsLoginId").select();
+ }catch(error){
+  alert("Login Credentials Error: "+(error?.message || "Unknown error"));
+ }finally{
+  button.disabled=false;
+  button.textContent="Login Credentials";
+ }
+}
+
+function closeCredentialsModal(){
+ document.getElementById("credentialsModal").style.display="none";
+ document.getElementById("credentialsLoginId").value="";
+ document.getElementById("credentialsTemporaryPassword").value="";
+ document.getElementById("credentialsStudentInfo").textContent="";
 }
 
 function showDetails(s){
