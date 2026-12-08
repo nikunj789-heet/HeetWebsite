@@ -60,7 +60,8 @@ button:disabled{opacity:.6;cursor:not-allowed}
  autocomplete="current-password"
  required
 >
-<button type="button" class="eye-btn" onclick="togglePassword('password',this)">👁️</button>
+<button type="button" class="eye-btn"
+ onclick="togglePassword('password',this)">👁️</button>
 </div>
 
 <button type="submit" id="loginBtn">Login</button>
@@ -86,15 +87,27 @@ Start CCC Exam
 </div>
 
 <script>
-const SUPABASE_URL = "https://rwtdwtbxuoilzecerojm.supabase.co";
+"use strict";
 
-const SUPABASE_KEY = "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+const SUPABASE_URL =
+"https://rwtdwtbxuoilzecerojm.supabase.co";
 
-const MOBILE_LOGIN_FUNCTION = "ccc-student-mobile-login";
+const SUPABASE_KEY =
+"sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+
+const MOBILE_LOGIN_FUNCTION =
+"ccc-student-mobile-login";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_KEY,
+  {
+    auth:{
+      persistSession:true,
+      autoRefreshToken:true,
+      detectSessionInUrl:false
+    }
+  }
 );
 
 const message = document.getElementById("message");
@@ -129,14 +142,22 @@ function safe(value){
   return div.innerHTML;
 }
 
-/* MOBILE NUMBER LOGIN */
+/* MOBILE LOGIN THROUGH EDGE FUNCTION ONLY */
+
 document.getElementById("loginForm")
 .addEventListener("submit",async function(e){
+
   e.preventDefault();
 
   const button=document.getElementById("loginBtn");
-  const mobile=document.getElementById("mobileNumber").value.trim();
-  const password=document.getElementById("password").value;
+
+  const mobile=document
+    .getElementById("mobileNumber")
+    .value.trim();
+
+  const password=document
+    .getElementById("password")
+    .value;
 
   if(!/^[6-9]\d{9}$/.test(mobile)){
     showMessage("યોગ્ય 10 અંકનો Mobile Number દાખલ કરો.");
@@ -149,9 +170,14 @@ document.getElementById("loginForm")
   }
 
   button.disabled=true;
-  showMessage("Login થઈ રહ્યું છે. કૃપા કરીને રાહ જુઓ...","black");
+
+  showMessage(
+    "Login થઈ રહ્યું છે. કૃપા કરીને રાહ જુઓ...",
+    "black"
+  );
 
   try{
+
     const {data,error}=await supabaseClient.functions.invoke(
       MOBILE_LOGIN_FUNCTION,
       {
@@ -163,21 +189,38 @@ document.getElementById("loginForm")
     );
 
     if(error){
-      throw new Error("Mobile Number અથવા Password ખોટો છે.");
+      console.error("Student Login Function Error:",error);
+
+      throw new Error(
+        "Login થઈ શક્યું નથી. Mobile Number અથવા Password તપાસો."
+      );
     }
 
-    if(!data?.success||!data?.access_token||!data?.refresh_token){
-      throw new Error(data?.error||"Login થઈ શક્યું નથી.");
+    if(
+      !data ||
+      data.success!==true ||
+      !data.access_token ||
+      !data.refresh_token
+    ){
+      console.error("Student Login Response:",data);
+
+      throw new Error(
+        data?.error || "Login થઈ શક્યું નથી. ફરી પ્રયાસ કરો."
+      );
     }
 
-    const {data:sessionData,error:sessionError}=
+    const {data:sessionData,error:sessionError} =
       await supabaseClient.auth.setSession({
         access_token:data.access_token,
         refresh_token:data.refresh_token
       });
 
-    if(sessionError||!sessionData?.user){
-      throw new Error("Login Session બનાવી શકાયું નથી. ફરી પ્રયાસ કરો.");
+    if(sessionError || !sessionData?.user){
+      console.error("Session Error:",sessionError);
+
+      throw new Error(
+        "Login Session બનાવી શકાયું નથી. ફરી પ્રયાસ કરો."
+      );
     }
 
     document.getElementById("loginForm").reset();
@@ -185,16 +228,34 @@ document.getElementById("loginForm")
     await loadDashboard(sessionData.user);
 
   }catch(error){
-    showMessage(error.message||"Login નિષ્ફળ ગયું. ફરી પ્રયાસ કરો.");
+
+    console.error("Student Login Error:",error);
+
+    hideAll();
+    loginBox.classList.remove("hidden");
+
+    showMessage(
+      error.message || "Login નિષ્ફળ ગયું. ફરી પ્રયાસ કરો."
+    );
+
   }finally{
+
     button.disabled=false;
+
   }
+
 });
 
 /* LOAD STUDENT DASHBOARD */
+
 async function loadDashboard(user){
+
   hideAll();
-  showMessage("તમારી Registration વિગતો Load થઈ રહી છે...","black");
+
+  showMessage(
+    "તમારી Registration વિગતો Load થઈ રહી છે...",
+    "black"
+  );
 
   const {data,error}=await supabaseClient
     .from("ccc_registrations")
@@ -219,14 +280,23 @@ async function loadDashboard(user){
     .maybeSingle();
 
   if(error){
+
     console.error("Dashboard error:",error);
-    showMessage("Registration Load થઈ શક્યું નથી. ફરી પ્રયાસ કરો.");
+
+    showMessage(
+      "Registration Load થઈ શક્યું નથી. ફરી પ્રયાસ કરો."
+    );
+
     loginBox.classList.remove("hidden");
     return;
   }
 
   if(!data){
-    showMessage("તમારી Registration મળી નથી. Admin નો સંપર્ક કરો.");
+
+    showMessage(
+      "તમારી Registration મળી નથી. Admin નો સંપર્ક કરો."
+    );
+
     loginBox.classList.remove("hidden");
     return;
   }
@@ -248,31 +318,56 @@ async function loadDashboard(user){
   const examStatus=document.getElementById("examStatus");
   const examButton=document.getElementById("examBtn");
 
-  const isPaid=String(data.payment_status||"").toLowerCase()==="paid";
-  const isApproved=String(data.exam_eligibility||"").toLowerCase()==="approved";
+  const isPaid=
+    String(data.payment_status||"").toLowerCase()==="paid";
+
+  const isApproved=
+    String(data.exam_eligibility||"").toLowerCase()==="approved";
 
   if(isPaid){
-    paidStatus.innerHTML='<div class="paid">Payment Status: PAID ✓</div>';
+
+    paidStatus.innerHTML=
+      '<div class="paid">Payment Status: PAID ✓</div>';
+
   }else{
-    paidStatus.innerHTML='<div class="pending">Payment Status: Pending</div>';
+
+    paidStatus.innerHTML=
+      '<div class="pending">Payment Status: Pending</div>';
+
   }
 
   if(isApproved){
-    examStatus.innerHTML='<div class="approved">Exam Eligibility: APPROVED ✓</div>';
-  }else{
+
     examStatus.innerHTML=
-      '<div class="pending">Exam Eligibility: '+safe(data.exam_eligibility||"Pending")+'</div>';
-  }
+      '<div class="approved">Exam Eligibility: APPROVED ✓</div>';
 
-  if(isPaid&&isApproved){
-    examButton.classList.remove("hidden");
   }else{
-    examButton.classList.add("hidden");
+
+    examStatus.innerHTML=
+      '<div class="pending">Exam Eligibility: '+
+      safe(data.exam_eligibility||"Pending")+
+      '</div>';
+
   }
 
-  if(String(data.exam_status||"").toLowerCase()==="completed"){
+  if(isPaid && isApproved){
+
+    examButton.classList.remove("hidden");
+
+  }else{
+
+    examButton.classList.add("hidden");
+
+  }
+
+  if(
+    String(data.exam_status||"").toLowerCase()==="completed"
+  ){
+
     const result=document.createElement("div");
+
     result.className="detail";
+
     result.innerHTML=`
       <h3>CCC Exam Result</h3>
       <p><b>Obtained Marks:</b> ${safe(data.exam_score)}</p>
@@ -281,51 +376,91 @@ async function loadDashboard(user){
       <p><b>Grade:</b> ${safe(data.exam_grade)}</p>
       <p><b>Exam Status:</b> Completed</p>
     `;
+
     details.appendChild(result);
+
   }else{
+
     const status=document.createElement("div");
+
     status.className="detail";
-    status.innerHTML="<b>Exam Status:</b> "+safe(data.exam_status||"Not Started");
+
+    status.innerHTML=
+      "<b>Exam Status:</b> "+
+      safe(data.exam_status||"Not Started");
+
     details.appendChild(status);
+
   }
 
   dashboardBox.classList.remove("hidden");
-  showMessage("Welcome to your Student Dashboard.","green");
+
+  showMessage(
+    "Welcome to your Student Dashboard.",
+    "green"
+  );
+
 }
 
 /* EXAM BUTTON */
+
 document.getElementById("examBtn")
 .addEventListener("click",function(){
+
   window.location.href="ccc-exam.html";
+
 });
 
 /* LOGOUT */
+
 document.getElementById("logoutBtn")
 .addEventListener("click",async function(){
-  await supabaseClient.auth.signOut();
+
+  const {error}=await supabaseClient.auth.signOut();
+
+  if(error){
+    showMessage("Logout થઈ શક્યું નથી. ફરી પ્રયાસ કરો.");
+    return;
+  }
 
   document.getElementById("loginForm").reset();
+
   hideAll();
+
   loginBox.classList.remove("hidden");
 
-  showMessage("તમે સફળતાપૂર્વક Logout થયા.","green");
+  showMessage(
+    "તમે સફળતાપૂર્વક Logout થયા.",
+    "green"
+  );
+
 });
 
 /* CHECK EXISTING SESSION */
+
 async function checkSession(){
+
   const {data,error}=await supabaseClient.auth.getSession();
 
   if(error){
+
+    console.error("Session Check Error:",error);
+
     showMessage("Login Session તપાસી શકાયું નથી.");
+
     return;
   }
 
   if(data.session){
+
     await loadDashboard(data.session.user);
+
   }
+
 }
 
 checkSession();
+
 </script>
 </body>
 </html>
