@@ -1646,7 +1646,7 @@ async function createStudentCredentials(student,button){
  button.textContent="Please wait...";
 
  try{
-  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials",{
+  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials--",{
    body:{registration_id:Number(student.id)}
   });
 
