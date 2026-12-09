@@ -183,12 +183,30 @@ document.getElementById("loginForm")
       {
         body:{
           mobile_number:mobile,
-         
-    if(error){
+       if(error){
       console.error("Student Login Function Error:",error);
 
       let actualError = "";
 
+      try {
+        if(error.context){
+          const response = await error.context.clone().json();
+          actualError =
+            response.error ||
+            response.debug_code ||
+            response.message ||
+            "";
+        }
+      } catch(parseError) {
+        console.error("Error details could not be read:",parseError);
+      }
+
+      throw new Error(
+        actualError ||
+        error.message ||
+        "Login Functionમાં સમસ્યા આવી."
+      );
+    }
       try {
         if(error.context){
           const response = await error.context.clone().json();
