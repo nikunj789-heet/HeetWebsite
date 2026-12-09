@@ -183,13 +183,32 @@ document.getElementById("loginForm")
       {
         body:{
           mobile_number:mobile,
-          password:password
-        }
-      }
-    );
-
+         
     if(error){
       console.error("Student Login Function Error:",error);
+
+      let actualError = "";
+
+      try {
+        if(error.context){
+          const response = await error.context.clone().json();
+          actualError =
+            response.error ||
+            response.debug_code ||
+            response.message ||
+            "";
+        }
+      } catch(parseError) {
+        console.error("Error details could not be read:",parseError);
+      }
+
+      throw new Error(
+        actualError ||
+        error.message ||
+        "Login Functionમાં સમસ્યા આવી."
+      );
+    }
+
 
       throw new Error(
         "Login થઈ શક્યું નથી. Mobile Number અથવા Password તપાસો."
