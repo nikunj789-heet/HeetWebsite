@@ -52,6 +52,9 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 .exam-actions button{margin:3px}
 .exam-secondary{background:#666}
 .exam-danger{background:#b3261e}
+.duplicate-payment-status{font-weight:bold;font-size:12px}
+.duplicate-payment-pending{color:#b26a00}
+.duplicate-payment-paid{color:#168044}
 .exam-small{font-size:12px;color:#555}
 #examManagement textarea{width:100%;min-height:70px;padding:10px;box-sizing:border-box;border:1px solid #ccc;border-radius:5px}
 @media(max-width:650px){.exam-grid{grid-template-columns:1fr}}
@@ -279,6 +282,19 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
  </div>
 </section>
 
+<section class="feeBox" id="duplicateDocumentPaymentManagement">
+ <h3>₹500 Duplicate Certificate & Marksheet Payment Verification</h3>
+ <p class="status">વિદ્યાર્થીના Online UTR અથવા Cash Payment ની ચકાસણી કર્યા પછી જ Approve કરો.</p>
+ <button type="button" onclick="loadDuplicateDocumentPayments()">Refresh Duplicate Payments</button>
+ <div style="overflow-x:auto">
+  <table>
+   <thead><tr><th>Student</th><th>Mobile</th><th>Method</th><th>UTR / Reference</th><th>Amount</th><th>Status</th><th>Request Date</th><th>Action</th></tr></thead>
+   <tbody id="duplicateDocumentPaymentsList"><tr><td colspan="8">Login પછી Payment Requests Load થશે.</td></tr></tbody>
+  </table>
+ </div>
+ <p id="duplicateDocumentPaymentMessage" class="status"></p>
+</section>
+
 <input type="text" id="searchStudent" placeholder="Search by Name or Mobile" oninput="searchStudents()">
 
 <div style="overflow-x:auto">
@@ -417,6 +433,7 @@ function showAdminPanel(){
  loadOffers();
  loadGalleryPhotos();
  loadStudents();
+ loadDuplicateDocumentPayments();
  loadMaterials();
  loadMaterialOrders();
  loadVideos();
@@ -1519,7 +1536,7 @@ async function loadStudents(){
  tbody.replaceChildren();
 
  const {data,error}=await db.from("ccc_registrations")
-  .select("id,registration_number,auth_user_id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_eligibility,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible")
+  .select("id,registration_number,auth_user_id,student_name,mobile_number,email_address,admission_date,completion_date,aadhaar_last4,certificate_date_option,registration_status,payment_amount,payment_status,exam_eligibility,exam_status,exam_score,certificate_number,certificate_issue_date,student_photo_url,signature_url,marksheet_10_url,marksheet_12_url,marksheet_graduation_url,aadhaar_card_url,certificate_pdf_path,marksheet_pdf_path,documents_available_at,documents_upload_eligible,free_documents_downloaded_at,duplicate_documents_payment_status,duplicate_documents_payment_reference,duplicate_documents_payment_method,duplicate_documents_payment_requested_at,duplicate_documents_paid_at,duplicate_documents_downloaded_at,duplicate_documents_download_count")
   .order("created_at",{ascending:false});
 
  if(error){message.textContent="Load Error: "+error.message;return;}
@@ -1631,6 +1648,91 @@ async function loadStudents(){
  searchStudents();
 }
 
+async function loadDuplicateDocumentPayments(){
+ const list=document.getElementById("duplicateDocumentPaymentsList");
+ const message=document.getElementById("duplicateDocumentPaymentMessage");
+ if(!list)return;
+ list.innerHTML="<tr><td colspan='8'>Loading duplicate payment requests...</td></tr>";
+ message.textContent="";
+ const {data,error}=await db.from("ccc_registrations")
+  .select("id,student_name,mobile_number,duplicate_documents_payment_method,duplicate_documents_payment_reference,duplicate_documents_payment_status,duplicate_documents_payment_requested_at,duplicate_documents_paid_at,duplicate_documents_downloaded_at")
+  .in("duplicate_documents_payment_status",["pending","paid"])
+  .order("duplicate_documents_payment_requested_at",{ascending:false});
+ if(error){
+  list.innerHTML="";
+  const tr=document.createElement("tr");
+  addCell(tr,"Payment Load Error: "+error.message).colSpan=8;
+  list.appendChild(tr);
+  message.textContent="Duplicate Payment Load Error: "+error.message;
+  return;
+ }
+ list.replaceChildren();
+ if(!data||data.length===0){
+  const tr=document.createElement("tr");
+  addCell(tr,"હજુ કોઈ Duplicate Download Payment Request નથી.").colSpan=8;
+  list.appendChild(tr);
+  return;
+ }
+ data.forEach(payment=>{
+  const tr=document.createElement("tr");
+  addCell(tr,payment.student_name||"");
+  addCell(tr,payment.mobile_number||"");
+  addCell(tr,(payment.duplicate_documents_payment_method||"—").toUpperCase());
+  addCell(tr,payment.duplicate_documents_payment_reference||"—");
+  addCell(tr,"₹500");
+  const statusCell=addCell(tr,"");
+  const status=document.createElement("span");
+  status.className="duplicate-payment-status "+(payment.duplicate_documents_payment_status==="paid"?"duplicate-payment-paid":"duplicate-payment-pending");
+  status.textContent=payment.duplicate_documents_payment_status==="paid"?"PAID":"PENDING";
+  statusCell.appendChild(status);
+  addCell(tr,payment.duplicate_documents_payment_requested_at?new Date(payment.duplicate_documents_payment_requested_at).toLocaleString("en-IN"):"—");
+  const action=addCell(tr,"");
+  if(payment.duplicate_documents_payment_status==="pending"){
+   const approve=document.createElement("button");
+   approve.type="button";
+   approve.textContent="Approve ₹500";
+   approve.className="publishBtn";
+   approve.onclick=()=>approveDuplicateDocumentPayment(payment,approve);
+   action.appendChild(approve);
+  }else{
+   action.textContent=payment.duplicate_documents_downloaded_at?"Paid • Duplicate Download Used":"Paid • Awaiting Student Download";
+  }
+  list.appendChild(tr);
+ });
+}
+
+async function approveDuplicateDocumentPayment(payment,button){
+ const method=(payment.duplicate_documents_payment_method||"").toUpperCase();
+ const reference=payment.duplicate_documents_payment_reference||"Not Provided";
+ const confirmed=confirm(
+  "શું તમે "+payment.student_name+" નું ₹500 Duplicate Download Payment PAID તરીકે Approve કરો છો?\\n\\n"+
+  "Method: "+method+"\\nReference: "+reference+"\\n\\n"+
+  "Online UTR અથવા Cash Receipt ચકાસ્યા પછી જ Approve કરો."
+ );
+ if(!confirmed)return;
+ button.disabled=true;
+ button.textContent="Approving...";
+ const {data,error}=await db.from("ccc_registrations")
+  .update({duplicate_documents_payment_status:"paid",duplicate_documents_paid_at:new Date().toISOString()})
+  .eq("id",payment.id)
+  .eq("duplicate_documents_payment_status","pending")
+  .select("id,duplicate_documents_payment_status,duplicate_documents_paid_at")
+  .maybeSingle();
+ if(error){
+  alert("Duplicate Payment Approval Error: "+error.message);
+  button.disabled=false;
+  button.textContent="Approve ₹500";
+  return;
+ }
+ if(!data){
+  alert("Payment Approve થયું નથી. કદાચ Request પહેલેથી Update થઈ ગઈ છે. Refresh કરો.");
+  await loadDuplicateDocumentPayments();
+  return;
+ }
+ alert("₹500 Duplicate Download Payment Successfully Approved. હવે વિદ્યાર્થી Download કરી શકશે.");
+ await loadDuplicateDocumentPayments();
+}
+
 async function createStudentCredentials(student,button){
  if(!student || !student.id){
   alert("Student Registration ID મળ્યો નથી.");
@@ -1646,7 +1748,7 @@ async function createStudentCredentials(student,button){
  button.textContent="Please wait...";
 
  try{
-  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials--",{
+  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials",{
    body:{registration_id:Number(student.id)}
   });
 
@@ -1704,7 +1806,13 @@ function showDetails(s){
   ["Certificate Issue Date",s.certificate_issue_date],
   ["Certificate PDF",s.certificate_pdf_path?"Uploaded":"Not Uploaded"],
   ["Marksheet PDF",s.marksheet_pdf_path?"Uploaded":"Not Uploaded"],
-  ["Documents Published",s.documents_available_at?"Yes":"No"]
+  ["Documents Published",s.documents_available_at?"Yes":"No"],
+  ["Free Documents Downloaded",s.free_documents_downloaded_at?"Yes":"No"],
+  ["Duplicate Payment Method",s.duplicate_documents_payment_method||"Not Requested"],
+  ["Duplicate Payment Reference",s.duplicate_documents_payment_reference||"—"],
+  ["Duplicate Payment Status",s.duplicate_documents_payment_status||"not_requested"],
+  ["Duplicate Payment Approved At",s.duplicate_documents_paid_at||"—"],
+  ["Duplicate Download Count",s.duplicate_documents_download_count??0]
  ];
 
  const box=document.getElementById("studentDetails");
