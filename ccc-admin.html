@@ -316,11 +316,12 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
 <div id="credentialsModal">
 <h3>Student Login Credentials</h3>
 <p id="credentialsStudentInfo"></p>
-<label>Login ID (Mobile Number)</label>
-<input id="credentialsLoginId" type="text" readonly onclick="this.select()">
+<label>Student Email ID</label>
+<input id="credentialsEmailId" type="email" readonly onclick="this.select()">
 <label>Temporary Password</label>
 <input id="credentialsTemporaryPassword" type="text" readonly onclick="this.select()">
 <p class="status">આ Temporary Password વિદ્યાર્થીને સુરક્ષિત રીતે આપો. ફરીથી credentials બનાવશો તો નવો Password લાગુ થશે.</p>
+<button type="button" onclick="copyStudentCredentials()">Copy Email & Password</button>
 <button type="button" onclick="closeCredentialsModal()">Close</button>
 </div>
 
@@ -1748,7 +1749,7 @@ async function createStudentCredentials(student,button){
  button.textContent="Please wait...";
 
  try{
-  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials",{
+  const {data,error}=await db.functions.invoke("ccc-admin-student-credentials--",{
    body:{registration_id:Number(student.id)}
   });
 
@@ -1765,17 +1766,21 @@ async function createStudentCredentials(student,button){
    return;
   }
 
-  if(!data?.success || !data?.login_id || !data?.temporary_password){
+  if(!data?.success || !data?.temporary_password){
    alert("Login Credentials તૈયાર થયા નથી. Supabase Function નો response તપાસો.");
    return;
   }
 
+  const registrationId=data.registration_id || student.id;
+  const studentEmail=data.login_id || data.email || data.user?.email ||
+   `ccc-${registrationId}@login.heetcomputer.in`;
+
   document.getElementById("credentialsStudentInfo").textContent=
-   "Student: "+(data.student_name || student.student_name)+" | Registration ID: "+data.registration_id;
-  document.getElementById("credentialsLoginId").value=data.login_id;
+   "Student: "+(data.student_name || student.student_name)+" | Registration ID: "+registrationId;
+  document.getElementById("credentialsEmailId").value=studentEmail;
   document.getElementById("credentialsTemporaryPassword").value=data.temporary_password;
   document.getElementById("credentialsModal").style.display="block";
-  document.getElementById("credentialsLoginId").select();
+  document.getElementById("credentialsEmailId").select();
  }catch(error){
   alert("Login Credentials Error: "+(error?.message || "Unknown error"));
  }finally{
@@ -1784,9 +1789,21 @@ async function createStudentCredentials(student,button){
  }
 }
 
+async function copyStudentCredentials(){
+ const email=document.getElementById("credentialsEmailId").value;
+ const password=document.getElementById("credentialsTemporaryPassword").value;
+ const text="Student Email ID: "+email+"\nPassword: "+password;
+ try{
+  await navigator.clipboard.writeText(text);
+  alert("Student Email ID અને Password Copy થઈ ગયા છે.");
+ }catch(error){
+  alert("Copy થઈ શક્યું નથી. બંને વિગતો અલગથી Select કરીને Copy કરો.");
+ }
+}
+
 function closeCredentialsModal(){
  document.getElementById("credentialsModal").style.display="none";
- document.getElementById("credentialsLoginId").value="";
+ document.getElementById("credentialsEmailId").value="";
  document.getElementById("credentialsTemporaryPassword").value="";
  document.getElementById("credentialsStudentInfo").textContent="";
 }
