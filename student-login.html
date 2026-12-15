@@ -29,6 +29,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .approved{background:#e2f7e8;color:#137333;padding:12px;border-radius:6px;text-align:center;font-weight:bold;margin-top:15px}
 #logoutBtn{background:#c62828}
 #examBtn{background:#15803d;font-weight:bold;margin-top:18px}
+#testBtn{background:#1565c0;font-weight:bold;margin-top:10px}
 </style>
 </head>
 
@@ -77,6 +78,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <button type="button" id="examBtn" class="hidden">
 Start CCC Exam
+</button>
+
+<button type="button" id="testBtn" class="hidden">
+TEST
 </button>
 
 <button type="button" id="logoutBtn">Logout</button>
@@ -221,7 +226,6 @@ document.getElementById("loginForm")
       );
     }
 
-
     if(
       !data ||
       data.success!==true ||
@@ -343,6 +347,7 @@ async function loadDashboard(user){
   const paidStatus=document.getElementById("paidStatus");
   const examStatus=document.getElementById("examStatus");
   const examButton=document.getElementById("examBtn");
+  const testButton=document.getElementById("testBtn");
 
   const isPaid=
     String(data.payment_status||"").toLowerCase()==="paid";
@@ -379,10 +384,12 @@ async function loadDashboard(user){
   if(isPaid && isApproved){
 
     examButton.classList.remove("hidden");
+    testButton.classList.remove("hidden");
 
   }else{
 
     examButton.classList.add("hidden");
+    testButton.classList.add("hidden");
 
   }
 
@@ -428,12 +435,21 @@ async function loadDashboard(user){
 
 }
 
-/* EXAM BUTTON */
+/* OLD CCC EXAM BUTTON */
 
 document.getElementById("examBtn")
 .addEventListener("click",function(){
 
   window.location.href="ccc-exam.html";
+
+});
+
+/* NEW STUDENT TEST BUTTON */
+
+document.getElementById("testBtn")
+.addEventListener("click",function(){
+
+  window.location.href="ccc-student-test.html";
 
 });
 
