@@ -381,17 +381,15 @@ async function loadDashboard(user){
 
   }
 
-  if(isPaid && isApproved){
+ // Old CCC Exam button
+if(isPaid && isApproved){
+  examButton.classList.remove("hidden");
+}else{
+  examButton.classList.add("hidden");
+}
 
-    examButton.classList.remove("hidden");
-    testButton.classList.remove("hidden");
-
-  }else{
-
-    examButton.classList.add("hidden");
-    testButton.classList.add("hidden");
-
-  }
+// New TEST button
+testButton.classList.remove("hidden");
 
   if(
     String(data.exam_status||"").toLowerCase()==="completed"
