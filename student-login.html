@@ -1,506 +1,410 @@
-
 <!DOCTYPE html>
 <html lang="gu">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Student Dashboard | Heet Computer</title>
-
+<title>Student Login | Heet Computer</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;padding:20px}
-.container{max-width:500px;margin:35px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #ccc}
+body{font-family:Arial;background:#f2f5fa;margin:0;padding:20px}
+.container{max-width:420px;margin:60px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #ccc}
 h2,h3{text-align:center;color:#1565c0}
-input,button{width:100%;padding:13px;margin:10px 0;border-radius:6px}
-input{border:1px solid #ccc;font-size:15px}
-button{background:#1565c0;color:white;border:0;cursor:pointer;font-size:15px}
-button:disabled{opacity:.6;cursor:not-allowed}
-.hidden{display:none!important}
-#message{text-align:center;overflow-wrap:anywhere;line-height:1.6}
+input,button{width:100%;padding:13px;margin:10px 0;box-sizing:border-box}
+button{background:#1565c0;color:white;border:0;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.6}
+#message{text-align:center;overflow-wrap:anywhere}
+.hidden{display:none}
 .password-wrap{position:relative}
 .password-wrap input{padding-right:55px}
 .eye-btn{position:absolute;right:5px;top:10px;width:45px;height:43px;margin:0;padding:5px;background:#e8eef8;color:#1565c0;font-size:20px}
-.detail{padding:12px;margin:8px 0;background:#f4f6fa;border-radius:6px;overflow-wrap:anywhere;line-height:1.5}
-.detail b{color:#333}
-.paid{background:#e2f7e8;color:#137333;padding:12px;border-radius:6px;text-align:center;font-weight:bold;margin-top:15px}
-.pending{background:#fff7e6;color:#9a6700;padding:12px;border-radius:6px;text-align:center;margin-top:15px}
-.approved{background:#e2f7e8;color:#137333;padding:12px;border-radius:6px;text-align:center;font-weight:bold;margin-top:15px}
-#logoutBtn{background:#c62828}
-#examBtn{background:#15803d;font-weight:bold;margin-top:18px}
-#testBtn{background:#1565c0;font-weight:bold;margin-top:10px}
 </style>
 </head>
 
 <body>
 <div class="container">
-
 <h2>Heet Computer</h2>
-
-<div id="loginBox">
 <h3>Student Login</h3>
 
+<div id="loginBox">
 <form id="loginForm">
-<input
- type="tel"
- id="mobileNumber"
- placeholder="Registered 10 Digit Mobile Number"
- inputmode="numeric"
- maxlength="10"
- pattern="[6-9][0-9]{9}"
- autocomplete="username"
- required
->
+<input type="text" id="email" placeholder="Registration Number / Registered Email" required>
 
 <div class="password-wrap">
-<input
- type="password"
- id="password"
- placeholder="Password"
- autocomplete="current-password"
- required
->
-<button type="button" class="eye-btn"
- onclick="togglePassword('password',this)">👁️</button>
+<input type="password" id="password" placeholder="Password" required>
+<button type="button" class="eye-btn" onclick="togglePassword('password',this)">👁️</button>
 </div>
 
 <button type="submit" id="loginBtn">Login</button>
 </form>
+
+<button type="button" id="forgotBtn">Forgot Password?</button>
 </div>
 
-<div id="dashboardBox" class="hidden">
-<h3>My Registration</h3>
-
-<div id="studentDetails"></div>
-<div id="paidStatus"></div>
-<div id="examStatus"></div>
-
-<button type="button" id="examBtn" class="hidden">
-Start CCC Exam
-</button>
-
-<button type="button" id="testBtn" class="hidden">
-TEST
-</button>
-
-<button type="button" id="logoutBtn">Logout</button>
+<div id="setPasswordBox" class="hidden">
+<h3>Create / Reset Password</h3>
+<form id="setPasswordForm">
+<div class="password-wrap">
+<input type="password" id="newPassword" placeholder="New Password (minimum 8 characters)" minlength="8" required>
+<button type="button" class="eye-btn" onclick="togglePassword('newPassword',this)">👁️</button>
+</div>
+<div class="password-wrap">
+<input type="password" id="confirmPassword" placeholder="Confirm Password" minlength="8" required>
+<button type="button" class="eye-btn" onclick="togglePassword('confirmPassword',this)">👁️</button>
+</div>
+<button type="submit">Save Password</button>
+</form>
 </div>
 
-<p id="message" aria-live="polite"></p>
+<div id="studentDashboard" class="hidden">
+<h3>Student Dashboard</h3>
+<div id="studentInfo">
+<p id="studentName"></p>
+<p id="studentRegistration"></p>
+<p id="studentPayment"></p>
+</div>
 
+<div id="studentDocuments">
+<h3>My Certificate & Marksheet</h3>
+<p id="documentStatus">Certificate અને Marksheet ની સ્થિતિ અહીં દેખાશે.</p>
+<button type="button" id="downloadDocumentsBtn" style="display:none;">
+Download Certificate + Marksheet
+</button>
+</div>
+
+<button type="button" id="studentTestBtn">TEST શરૂ કરો</button>
+<button type="button" onclick="studentLogout()">Logout</button>
+</div>
+
+<p id="message"></p>
 </div>
 
 <script>
-"use strict";
-
-const SUPABASE_URL =
-"https://rwtdwtbxuoilzecerojm.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
-
-const MOBILE_LOGIN_FUNCTION =
-"ccc-student-mobile-login";
+const SUPABASE_URL = "https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY,
-  {
-    auth:{
-      persistSession:true,
-      autoRefreshToken:true,
-      detectSessionInUrl:false
-    }
-  }
+  SUPABASE_KEY
 );
 
 const message = document.getElementById("message");
 const loginBox = document.getElementById("loginBox");
-const dashboardBox = document.getElementById("dashboardBox");
+const setPasswordBox = document.getElementById("setPasswordBox");
 
-function showMessage(text,color="red"){
-  message.textContent=text;
-  message.style.color=color;
-}
-
-function togglePassword(id,button){
-  const field=document.getElementById(id);
-
-  if(field.type==="password"){
-    field.type="text";
-    button.textContent="🙈";
-  }else{
-    field.type="password";
-    button.textContent="👁️";
+function togglePassword(id, button) {
+  const field = document.getElementById(id);
+  if (field.type === "password") {
+    field.type = "text";
+    button.textContent = "🙈";
+  } else {
+    field.type = "password";
+    button.textContent = "👁️";
   }
 }
 
-function hideAll(){
-  loginBox.classList.add("hidden");
-  dashboardBox.classList.add("hidden");
+function showMessage(text, color = "red") {
+  message.textContent = text;
+  message.style.color = color;
 }
 
-function safe(value){
-  const div=document.createElement("div");
-  div.textContent=value??"-";
-  return div.innerHTML;
+// Convert new student's Registration Number into its internal Auth email.
+// Old students continue to use their registered email.
+function getLoginEmail(loginId) {
+  const value = loginId.trim();
+
+  if (value.includes("@")) {
+    return value.toLowerCase();
+  }
+
+  const normalized = value.toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return normalized + "@students.heetcomputer.in";
 }
 
-/* MOBILE LOGIN THROUGH EDGE FUNCTION ONLY */
+// Check invitation, password recovery or existing login session.
+async function checkInvitation() {
+  const { data, error } = await supabaseClient.auth.getSession();
 
-document.getElementById("loginForm")
-.addEventListener("submit",async function(e){
-
-  e.preventDefault();
-
-  const button=document.getElementById("loginBtn");
-
-  const mobile=document
-    .getElementById("mobileNumber")
-    .value.trim();
-
-  const password=document
-    .getElementById("password")
-    .value;
-
-  if(!/^[6-9]\d{9}$/.test(mobile)){
-    showMessage("યોગ્ય 10 અંકનો Mobile Number દાખલ કરો.");
+  if (error) {
+    showMessage("Session error. Please login again.");
     return;
   }
 
-  if(!password){
-    showMessage("Password દાખલ કરો.");
+  const hashParams = new URLSearchParams(
+    window.location.hash.replace(/^#/, "")
+  );
+  const queryParams = new URLSearchParams(window.location.search);
+  const linkType = hashParams.get("type") || queryParams.get("type");
+
+  if (data.session && (linkType === "invite" || linkType === "recovery")) {
+    loginBox.classList.add("hidden");
+    setPasswordBox.classList.remove("hidden");
+    showMessage("Please create your password.", "green");
     return;
   }
 
-  button.disabled=true;
+  if (data.session) {
+    await loadStudentDashboard();
+  }
+}
 
-  showMessage(
-    "Login થઈ રહ્યું છે. કૃપા કરીને રાહ જુઓ...",
-    "black"
-  );
+// Load logged-in student's own record.
+async function loadStudentDashboard() {
+  showMessage("Loading student details...", "black");
 
-  try{
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
 
-    const {data,error}=await supabaseClient.functions.invoke(
-      MOBILE_LOGIN_FUNCTION,
-      {
-        body:{
-          mobile_number:mobile,
-          password:password
-        }
-      }
-    );
-
-    if(error){
-      console.error("Student Login Function Error:",error);
-
-      let actualError = "";
-
-      try{
-        if(error.context){
-          const response = await error.context.clone().json();
-
-          actualError =
-            response.error ||
-            response.debug_code ||
-            response.message ||
-            "";
-        }
-      }catch(parseError){
-        console.error("Error details could not be read:",parseError);
-      }
-
-      throw new Error(
-        actualError ||
-        error.message ||
-        "Login Functionમાં સમસ્યા આવી."
-      );
-    }
-
-    if(!data || data.success !== true){
-      throw new Error(
-        data?.error ||
-        "Login થઈ શક્યું નથી. Mobile Number અથવા Password તપાસો."
-      );
-    }
-
-    if(
-      !data ||
-      data.success!==true ||
-      !data.access_token ||
-      !data.refresh_token
-    ){
-      console.error("Student Login Response:",data);
-
-      throw new Error(
-        data?.error || "Login થઈ શક્યું નથી. ફરી પ્રયાસ કરો."
-      );
-    }
-
-    const {data:sessionData,error:sessionError} =
-      await supabaseClient.auth.setSession({
-        access_token:data.access_token,
-        refresh_token:data.refresh_token
-      });
-
-    if(sessionError || !sessionData?.user){
-      console.error("Session Error:",sessionError);
-
-      throw new Error(
-        "Login Session બનાવી શકાયું નથી. ફરી પ્રયાસ કરો."
-      );
-    }
-
-    document.getElementById("loginForm").reset();
-
-    await loadDashboard(sessionData.user);
-
-  }catch(error){
-
-    console.error("Student Login Error:",error);
-
-    hideAll();
-    loginBox.classList.remove("hidden");
-
-    showMessage(
-      error.message || "Login નિષ્ફળ ગયું. ફરી પ્રયાસ કરો."
-    );
-
-  }finally{
-
-    button.disabled=false;
-
+  if (userError || !user) {
+    showMessage("Please login again.");
+    return;
   }
 
-});
-
-/* LOAD STUDENT DASHBOARD */
-
-async function loadDashboard(user){
-
-  hideAll();
-
-  showMessage(
-    "તમારી Registration વિગતો Load થઈ રહી છે...",
-    "black"
-  );
-
-  const {data,error}=await supabaseClient
+  const { data: student, error } = await supabaseClient
     .from("ccc_registrations")
     .select(`
       id,
       student_name,
-      mobile_number,
-      address,
-      admission_date,
-      completion_date,
-      registration_status,
-      payment_amount,
+      registration_number,
       payment_status,
-      exam_eligibility,
-      exam_status,
-      exam_score,
-      exam_percentage,
-      exam_total_marks,
-      exam_grade
+      certificate_pdf_path,
+      marksheet_pdf_path,
+      documents_available_at
     `)
-    .eq("auth_user_id",user.id)
+    .eq("auth_user_id", user.id)
     .maybeSingle();
 
-  if(error){
-
-    console.error("Dashboard error:",error);
-
-    showMessage(
-      "Registration Load થઈ શક્યું નથી. ફરી પ્રયાસ કરો."
-    );
-
-    loginBox.classList.remove("hidden");
+  if (error || !student) {
+    showMessage("Student record not found. Please contact Admin.");
     return;
   }
 
-  if(!data){
+  loginBox.classList.add("hidden");
+  setPasswordBox.classList.add("hidden");
+  document.getElementById("studentDashboard").classList.remove("hidden");
 
-    showMessage(
-      "તમારી Registration મળી નથી. Admin નો સંપર્ક કરો."
-    );
+  document.getElementById("studentName").textContent =
+    "Student Name: " + student.student_name;
 
-    loginBox.classList.remove("hidden");
-    return;
+  document.getElementById("studentRegistration").textContent =
+    "Registration Number: " +
+    (student.registration_number || student.id);
+
+  document.getElementById("studentPayment").textContent =
+    "Payment Status: " + student.payment_status;
+
+  const documentsReady =
+    student.payment_status === "paid" &&
+    student.certificate_pdf_path &&
+    student.marksheet_pdf_path &&
+    student.documents_available_at;
+
+  const status = document.getElementById("documentStatus");
+  const downloadButton = document.getElementById("downloadDocumentsBtn");
+
+  if (documentsReady) {
+    status.textContent =
+      "તમારું Certificate અને Marksheet ડાઉનલોડ માટે તૈયાર છે.";
+    downloadButton.style.display = "inline-block";
+  } else {
+    status.textContent =
+      "તમારું Certificate અને Marksheet હજુ તૈયાર નથી.";
+    downloadButton.style.display = "none";
   }
 
-  const details=document.getElementById("studentDetails");
-
-  details.innerHTML=`
-    <div class="detail"><b>Registration ID:</b> ${safe(data.id)}</div>
-    <div class="detail"><b>Student Name:</b> ${safe(data.student_name)}</div>
-    <div class="detail"><b>Mobile:</b> ${safe(data.mobile_number)}</div>
-    <div class="detail"><b>Address:</b> ${safe(data.address)}</div>
-    <div class="detail"><b>Admission Date:</b> ${safe(data.admission_date)}</div>
-    <div class="detail"><b>Completion Date:</b> ${safe(data.completion_date)}</div>
-    <div class="detail"><b>Registration Status:</b> ${safe(data.registration_status)}</div>
-    <div class="detail"><b>Payment Amount:</b> ₹${safe(data.payment_amount)}</div>
-  `;
-
-  const paidStatus=document.getElementById("paidStatus");
-  const examStatus=document.getElementById("examStatus");
-  const examButton=document.getElementById("examBtn");
-  const testButton=document.getElementById("testBtn");
-
-  const isPaid=
-    String(data.payment_status||"").toLowerCase()==="paid";
-
-  const isApproved=
-    String(data.exam_eligibility||"").toLowerCase()==="approved";
-
-  if(isPaid){
-
-    paidStatus.innerHTML=
-      '<div class="paid">Payment Status: PAID ✓</div>';
-
-  }else{
-
-    paidStatus.innerHTML=
-      '<div class="pending">Payment Status: Pending</div>';
-
-  }
-
-  if(isApproved){
-
-    examStatus.innerHTML=
-      '<div class="approved">Exam Eligibility: APPROVED ✓</div>';
-
-  }else{
-
-    examStatus.innerHTML=
-      '<div class="pending">Exam Eligibility: '+
-      safe(data.exam_eligibility||"Pending")+
-      '</div>';
-
-  }
-
- // Old CCC Exam button
-if(isPaid && isApproved){
-  examButton.classList.remove("hidden");
-}else{
-  examButton.classList.add("hidden");
+  showMessage("Student Dashboard loaded successfully.", "green");
 }
 
-// New TEST button
-testButton.classList.remove("hidden");
+// Download both documents through secure Edge Function.
+async function downloadStudentDocuments() {
+  const button = document.getElementById("downloadDocumentsBtn");
+  button.disabled = true;
+  showMessage("Preparing your documents...", "black");
 
-  if(
-    String(data.exam_status||"").toLowerCase()==="completed"
-  ){
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "ccc-student-documents",
+      { body: { action: "download" } }
+    );
 
-    const result=document.createElement("div");
+    if (error) throw new Error(error.message);
 
-    result.className="detail";
+    if (data?.status === "duplicate_payment_required") {
+      document.getElementById("documentStatus").textContent =
+        "તમારો મફત Download થઈ ગયો છે. ફરી Download માટે ₹500 ચુકવણી જરૂરી છે.";
+      showMessage("Duplicate copy માટે ₹500 ચુકવણી જરૂરી છે.");
+      return;
+    }
 
-    result.innerHTML=`
-      <h3>CCC Exam Result</h3>
-      <p><b>Obtained Marks:</b> ${safe(data.exam_score)}</p>
-      <p><b>Total Marks:</b> ${safe(data.exam_total_marks)}</p>
-      <p><b>Percentage:</b> ${safe(data.exam_percentage)}%</p>
-      <p><b>Grade:</b> ${safe(data.exam_grade)}</p>
-      <p><b>Exam Status:</b> Completed</p>
-    `;
+    if (!data || !data.certificate_url || !data.marksheet_url) {
+      throw new Error(data?.error || "Download links not received.");
+    }
 
-    details.appendChild(result);
+    const files = [
+      {url:data.certificate_url,name:"CCC-Certificate.pdf"},
+      {url:data.marksheet_url,name:"CCC-Marksheet.pdf"}
+    ];
 
-  }else{
+    for (const file of files) {
+      const response = await fetch(file.url);
+      if (!response.ok) throw new Error("Unable to download " + file.name);
 
-    const status=document.createElement("div");
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
 
-    status.className="detail";
+      link.href = blobUrl;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
 
-    status.innerHTML=
-      "<b>Exam Status:</b> "+
-      safe(data.exam_status||"Not Started");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+    }
 
-    details.appendChild(status);
+    showMessage("Certificate અને Marksheet Download શરૂ થયું.", "green");
 
+  } catch (error) {
+    console.error(error);
+    showMessage(error.message || "Download failed.");
+  } finally {
+    button.disabled = false;
   }
-
-  dashboardBox.classList.remove("hidden");
-
-  showMessage(
-    "Welcome to your Student Dashboard.",
-    "green"
-  );
-
 }
 
-/* OLD CCC EXAM BUTTON */
+document.getElementById("downloadDocumentsBtn").addEventListener(
+  "click",
+  downloadStudentDocuments
+);
 
-document.getElementById("examBtn")
-.addEventListener("click",function(){
-
-  window.location.href="ccc-exam.html";
-
+// Open the separate student test page without changing the CCC Exam page.
+document.getElementById("studentTestBtn").addEventListener("click", function() {
+  window.location.href = "ccc-student-test.html";
 });
 
-/* NEW STUDENT TEST BUTTON */
+// Student logout.
+async function studentLogout() {
+  const { error } = await supabaseClient.auth.signOut();
 
-document.getElementById("testBtn")
-.addEventListener("click",function(){
-
-  window.location.href="ccc-student-test.html";
-
-});
-
-/* LOGOUT */
-
-document.getElementById("logoutBtn")
-.addEventListener("click",async function(){
-
-  const {error}=await supabaseClient.auth.signOut();
-
-  if(error){
-    showMessage("Logout થઈ શક્યું નથી. ફરી પ્રયાસ કરો.");
+  if (error) {
+    showMessage("Logout failed. Please try again.");
     return;
   }
 
+  document.getElementById("studentDashboard").classList.add("hidden");
+  loginBox.classList.remove("hidden");
   document.getElementById("loginForm").reset();
 
-  hideAll();
+  showMessage("You have logged out successfully.", "green");
+}
 
-  loginBox.classList.remove("hidden");
+// Login using Registration Number or old registered email.
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
 
-  showMessage(
-    "તમે સફળતાપૂર્વક Logout થયા.",
-    "green"
-  );
+  const button = document.getElementById("loginBtn");
+  button.disabled = true;
+  showMessage("Please wait...", "black");
 
+  try {
+    const loginId = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email: getLoginEmail(loginId),
+      password: password
+    });
+
+    if (error) throw error;
+
+    await loadStudentDashboard();
+
+  } catch (error) {
+    showMessage("Login ID અથવા Password ખોટો છે.");
+  } finally {
+    button.disabled = false;
+  }
 });
 
-/* CHECK EXISTING SESSION */
+// Set or reset password using an authenticated recovery session.
+document.getElementById("setPasswordForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
 
-async function checkSession(){
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
 
-  const {data,error}=await supabaseClient.auth.getSession();
-
-  if(error){
-
-    console.error("Session Check Error:",error);
-
-    showMessage("Login Session તપાસી શકાયું નથી.");
-
+  if (password.length < 8) {
+    showMessage("Password must be at least 8 characters.");
     return;
   }
 
-  if(data.session){
-
-    await loadDashboard(data.session.user);
-
+  if (password !== confirm) {
+    showMessage("Passwords do not match.");
+    return;
   }
 
-}
+  showMessage("Saving password...", "black");
 
-checkSession();
+  const { error } = await supabaseClient.auth.updateUser({
+    password: password
+  });
 
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  await supabaseClient.auth.signOut();
+
+  setPasswordBox.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  document.getElementById("setPasswordForm").reset();
+
+  showMessage("Password saved! You can now login.", "green");
+});
+
+// Forgot password: existing email-based recovery remains available.
+document.getElementById("forgotBtn").addEventListener("click", async function() {
+  const loginId = document.getElementById("email").value.trim();
+
+  if (!loginId) {
+    showMessage("Please enter your registered email first.");
+    return;
+  }
+
+  if (!loginId.includes("@")) {
+    showMessage("Registration Number માટે Mobile OTP Reset સુવિધા હજી તૈયાર નથી. હાલ Registered Email થી સંપર્ક કરો.");
+    return;
+  }
+
+  showMessage("Sending password reset email...", "black");
+
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(loginId, {
+    redirectTo: "https://heetcomputer.in/student-login.html"
+  });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  showMessage("Password reset link sent. Please check your email.", "green");
+});
+
+// Password recovery event.
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (session && event === "PASSWORD_RECOVERY") {
+    loginBox.classList.add("hidden");
+    setPasswordBox.classList.remove("hidden");
+    showMessage("Please create your new password.", "green");
+  }
+});
+
+checkInvitation();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"bb26d90e08a94262be43f090721bf3d9","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
