@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Test | Heet Computer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;padding:15px;color:#222}
+.container{max-width:850px;margin:20px auto;background:white;padding:22px;border-radius:12px;box-shadow:0 4px 18px #ccc}
+h2,h3{text-align:center;color:#1565c0}
+.subtitle{text-align:center;color:#666;line-height:1.6}
+button,select,textarea{width:100%;padding:13px;margin:9px 0;border-radius:6px;font-size:15px}
+button{border:0;background:#1565c0;color:white;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.55;cursor:not-allowed}
+select,textarea{border:1px solid #ccc}
+textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
+.hidden{display:none!important}
+.subject-card{background:#f4f6fa;padding:15px;border-radius:8px;margin:12px 0}
+.info{background:#eef5ff;padding:13px;border-radius:7px;line-height:1.7;margin:12px 0}
+.warning{background:#fff7e6;color:#946200;padding:12px;border-radius:7px;line-height:1.6;margin:12px 0}
+.question{border:1px solid #ddd;border-radius:8px;padding:15px;margin:15px 0}
+.question-title{font-weight:bold;line-height:1.7;margin-bottom:12px}
+.question-number{color:#1565c0;font-weight:bold}
+.option{display:flex;align-items:flex-start;gap:10px;padding:11px;background:#f6f8fb;border-radius:6px;margin:8px 0;cursor:pointer;line-height:1.5}
+.option input{width:auto;margin:3px 0 0}
+.option span{flex:1}
+.topbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#eaf2ff;padding:12px;border-radius:7px;margin:12px 0}
+.timer{font-size:23px;font-weight:bold;color:#c62828;text-align:center;padding:12px}
+.passage{background:#f4f6fa;border:1px solid #ddd;border-radius:7px;padding:16px;line-height:2;font-size:17px;white-space:pre-wrap;margin:15px 0}
+.result-box{background:#eaf7ee;padding:18px;border-radius:9px;margin:15px 0}
+.result-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #c9e5d0}
+.result-row:last-child{border:0}
+.total{font-size:24px;font-weight:bold;text-align:center;color:#137333;margin:15px 0}
+#message{text-align:center;line-height:1.6;overflow-wrap:anywhere}
+#backBtn{background:#555}
+#submitMcqBtn{background:#15803d}
+#submitTypingBtn{background:#15803d}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>Heet Computer</h2>
+<h3>Student Test</h3>
+<p class="subtitle">Total Marks: 100 | MCQ: 50 | English Typing: 25 | Gujarati Typing: 25</p>
+
+<p id="message" aria-live="polite"></p>
+
+<!-- SUBJECT SELECTION -->
+<div id="subjectSection">
+  <h3>Select Subject</h3>
+
+  <div class="info">
+    કોઈ એક Subject પસંદ કરો. દરેક Subject માંથી 25 MCQ પૂછવામાં આવશે.
+    દરેક સાચા જવાબના 2 Marks મળશે.
+  </div>
+
+  <select id="subjectSelect">
+    <option value="">-- Select Subject --</option>
+    <option value="Computer Fundamental">Computer Fundamental</option>
+    <option value="MS Office 365">MS Office 365</option>
+    <option value="Email and Internet">Email and Internet</option>
+  </select>
+
+  <button type="button" id="startBtn">Start Test</button>
+  <button type="button" id="backBtn">Back to Dashboard</button>
+</div>
+
+<!-- MCQ SECTION -->
+<div id="mcqSection" class="hidden">
+  <div class="topbar">
+    <span id="mcqSubject"></span>
+    <span>25 Questions | 50 Marks</span>
+  </div>
+
+  <div class="warning">
+    બધા પ્રશ્નોના જવાબ પસંદ કર્યા પછી Submit MCQ દબાવો.
+    Submit કર્યા પછી જવાબો બદલી શકાશે નહીં.
+  </div>
+
+  <div id="questionsContainer"></div>
+
+  <button type="button" id="submitMcqBtn">Submit MCQ</button>
+</div>
+
+<!-- TYPING SECTION -->
+<div id="typingSection" class="hidden">
+  <div class="topbar">
+    <span id="typingLanguage"></span>
+    <span>Maximum Marks: 25</span>
+  </div>
+
+  <div class="info">
+    નીચે આપેલો Paragraph ધ્યાનથી વાંચીને બરાબર એ જ રીતે Type કરો.
+    સમય પૂરો થયા પછી Submit કરી શકશો.
+  </div>
+
+  <div id="typingTimer" class="timer">05:00</div>
+
+  <div id="typingPassage" class="passage"></div>
+
+  <label for="typedText"><b>Type Here:</b></label>
+  <textarea id="typedText" placeholder="અહીં Typing શરૂ કરો..."></textarea>
+
+  <p id="typingHint" class="subtitle">
+    5 મિનિટ પૂર્ણ થયા પછી Submit બટન ચાલુ થશે.
+  </p>
+
+  <button type="button" id="submitTypingBtn" disabled>
+    Submit Typing Test
+  </button>
+</div>
+
+<!-- RESULT SECTION -->
+<div id="resultSection" class="hidden">
+  <h3>Test Result</h3>
+
+  <div class="result-box">
+    <div id="resultSubject" class="subtitle"></div>
+
+    <div class="result-row">
+      <span>MCQ Marks</span>
+      <b id="resultMcq">0 / 50</b>
+    </div>
+
+    <div class="result-row">
+      <span>English Typing</span>
+      <b id="resultEnglish">0 / 25</b>
+    </div>
+
+    <div class="result-row">
+      <span>Gujarati Typing</span>
+      <b id="resultGujarati">0 / 25</b>
+    </div>
+
+    <div class="result-row">
+      <span>Percentage</span>
+      <b id="resultPercentage">0%</b>
+    </div>
+
+    <div class="total" id="resultTotal">0 / 100</div>
+    <h3 id="resultStatus">Test Completed</h3>
+  </div>
+
+  <button type="button" id="dashboardBtn">Back to Dashboard</button>
+</div>
+
+</div>
+
+<script>
+"use strict";
+
+const SUPABASE_URL =
+"https://rwtdwtbxuoilzecerojm.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+
+const TEST_FUNCTION = "ccc-student-test-api";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth:{
+      persistSession:true,
+      autoRefreshToken:true,
+      detectSessionInUrl:false
+    }
+  }
+);
+
+const $ = id => document.getElementById(id);
+
+let currentTest = null;
+let currentQuestions = [];
+let currentTypingLanguage = "";
+let typingStartedAt = null;
+let timerInterval = null;
+let typingSubmitted = {
+  english:false,
+  gujarati:false
+};
+let resultMarks = {
+  mcq:0,
+  english:0,
+  gujarati:0
+};
+
+function message(text,color="red"){
+  $("message").textContent=text;
+  $("message").style.color=color;
+}
+
+function showSection(id){
+  [
+    "subjectSection",
+    "mcqSection",
+    "typingSection",
+    "resultSection"
+  ].forEach(section=>{
+    $(section).classList.add("hidden");
+  });
+
+  $(id).classList.remove("hidden");
+}
+
+function escapeHTML(value){
+  const div=document.createElement("div");
+  div.textContent=value??"";
+  return div.innerHTML;
+}
+
+function optionText(value){
+  if(value===null || value===undefined) return "";
+
+  if(typeof value==="string" || typeof value==="number"){
+    return String(value);
+  }
+
+  if(typeof value==="object"){
+    return value.gu || value.gujarati ||
+      value.en || value.english ||
+      value.text || JSON.stringify(value);
+  }
+
+  return String(value);
+}
+
+async function api(action,extra={}){
+  const {data:sessionData,error:sessionError} =
+    await supabaseClient.auth.getSession();
+
+  if(sessionError || !sessionData.session){
+    throw new Error("તમારું Login Session મળ્યું નથી. ફરી Login કરો.");
+  }
+
+  const {data,error}=await supabaseClient.functions.invoke(
+    TEST_FUNCTION,
+    {
+      body:{
+        action,
+        ...extra
+      }
+    }
+  );
+
+  if(error){
+    let details="";
+
+    try{
+      if(error.context){
+        const response=await error.context.clone().json();
+        details=response.error || response.message || "";
+      }
+    }catch(e){}
+
+    throw new Error(details || error.message || "Server Error");
+  }
+
+  if(!data){
+    throw new Error("Server તરફથી Response મળ્યો નથી.");
+  }
+
+  if(data.success!==true){
+    throw new Error(data.error || "Request પૂર્ણ થઈ શકી નથી.");
+  }
+
+  return data;
+}
+
+async function checkLogin(){
+  const {data,error}=await supabaseClient.auth.getSession();
+
+  if(error || !data.session){
+    showSection("subjectSection");
+    $("startBtn").disabled=true;
+    message("Login જરૂરી છે. પહેલાં Student Login કરો.");
+    return false;
+  }
+
+  return true;
+}
+
+/* START TEST */
+
+$("startBtn").addEventListener("click",async function(){
+
+  const subject=$("subjectSelect").value;
+
+  if(!subject){
+    message("કૃપા કરીને Subject પસંદ કરો.");
+    return;
+  }
+
+  this.disabled=true;
+  message("Test તૈયાર થઈ રહ્યો છે. રાહ જુઓ...","black");
+
+  try{
+    const data=await api("start_test",{subject});
+
+    currentTest=data;
+    currentQuestions=data.questions || [];
+
+    typingSubmitted={
+      english:!!data.typing?.english?.submitted,
+      gujarati:!!data.typing?.gujarati?.submitted
+    };
+
+    if(data.mcq_submitted){
+      await continueTyping();
+    }else{
+      showQuestions();
+    }
+
+  }catch(error){
+    message(error.message);
+  }finally{
+    this.disabled=false;
+  }
+
+});
+
+/* SHOW MCQ QUESTIONS */
+
+function showQuestions(){
+
+  showSection("mcqSection");
+
+  $("mcqSubject").textContent=currentTest.subject;
+
+  const container=$("questionsContainer");
+  container.innerHTML="";
+
+  currentQuestions.forEach((q,index)=>{
+
+    const question=document.createElement("div");
+    question.className="question";
+
+    const title=document.createElement("div");
+    title.className="question-title";
+
+    title.innerHTML=
+      `<div class="question-number">Question ${index+1}</div>
+       <div>${escapeHTML(q.question_en)}</div>
+       <div>${escapeHTML(q.question_gu)}</div>`;
+
+    question.appendChild(title);
+
+    const options=q.options || {};
+
+    ["A","B","C","D"].forEach(letter=>{
+
+      const label=document.createElement("label");
+      label.className="option";
+
+      const radio=document.createElement("input");
+      radio.type="radio";
+      radio.name="question_"+q.id;
+      radio.value=letter;
+
+      const span=document.createElement("span");
+
+      let optionValue;
+
+      if(Array.isArray(options)){
+        optionValue=options[["A","B","C","D"].indexOf(letter)];
+      }else{
+        optionValue=options[letter] ??
+          options[letter.toLowerCase()];
+      }
+
+      span.textContent=
+        letter+". "+optionText(optionValue);
+
+      label.appendChild(radio);
+      label.appendChild(span);
+      question.appendChild(label);
+
+    });
+
+    container.appendChild(question);
+
+  });
+
+  message("બધા પ્રશ્નોના જવાબ પસંદ કરો.","black");
+}
+
+/* SUBMIT MCQ */
+
+$("submitMcqBtn").addEventListener("click",async function(){
+
+  const answers={};
+  let attempted=0;
+
+  currentQuestions.forEach(q=>{
+    const selected=document.querySelector(
+      'input[name="question_'+q.id+'"]:checked'
+    );
+
+    if(selected){
+      answers[q.id]=selected.value;
+      attempted++;
+    }
+  });
+
+  if(attempted===0){
+    message("ઓછામાં ઓછો એક જવાબ પસંદ કરો.");
+    return;
+  }
+
+  if(!confirm("શું તમે MCQ Test Submit કરવા માંગો છો? ત્યારબાદ જવાબો બદલી શકાશે નહીં.")){
+    return;
+  }
+
+  this.disabled=true;
+  message("MCQ Submit થઈ રહ્યું છે...","black");
+
+  try{
+    const data=await api("submit_mcq",{answers});
+
+    resultMarks.mcq=Number(data.mcq_marks || 0);
+
+    message(
+      "MCQ પૂર્ણ થયું. હવે Typing Test શરૂ થશે.",
+      "green"
+    );
+
+    await continueTyping();
+
+  }catch(error){
+    message(error.message);
+  }finally{
+    this.disabled=false;
+  }
+
+});
+
+/* START NEXT TYPING TEST */
+
+async function continueTyping(){
+
+  if(!typingSubmitted.english){
+    await startTyping("English");
+    return;
+  }
+
+  if(!typingSubmitted.gujarati){
+    await startTyping("Gujarati");
+    return;
+  }
+
+  await loadFinalResult();
+}
+
+/* START TYPING */
+
+async function startTyping(language){
+
+  message(language+" Typing Test તૈયાર થઈ રહ્યો છે...","black");
+
+  const data=await api("start_typing",{language});
+
+  currentTypingLanguage=language;
+  typingStartedAt=data.started_at;
+
+  $("typingLanguage").textContent=language+" Typing Test";
+  $("typingPassage").textContent=data.passage || "";
+  $("typedText").value="";
+  $("typedText").disabled=false;
+  $("submitTypingBtn").disabled=true;
+
+  showSection("typingSection");
+
+  startTimer(data.started_at,data.duration_minutes || 5);
+
+  message(
+    language+" Typing Test શરૂ થયો છે.",
+    "green"
+  );
+
+}
+
+/* FIVE MINUTE TIMER */
+
+function startTimer(startedAt,durationMinutes){
+
+  if(timerInterval){
+    clearInterval(timerInterval);
+  }
+
+  const startTime=new Date(startedAt).getTime();
+  const totalMs=durationMinutes*60*1000;
+
+  function updateTimer(){
+
+    const elapsed=Date.now()-startTime;
+    const remaining=Math.max(0,totalMs-elapsed);
+
+    const seconds=Math.ceil(remaining/1000);
+    const minutes=Math.floor(seconds/60);
+    const extraSeconds=seconds%60;
+
+    $("typingTimer").textContent=
+      String(minutes).padStart(2,"0")+":"+
+      String(extraSeconds).padStart(2,"0");
+
+    if(remaining<=0){
+
+      clearInterval(timerInterval);
+      timerInterval=null;
+
+      $("typingTimer").textContent="00:00";
+      $("submitTypingBtn").disabled=false;
+      $("typingHint").textContent=
+        "સમય પૂર્ણ થયો છે. હવે Submit Typing Test દબાવો.";
+
+      $("typingTimer").style.color="#137333";
+    }
+  }
+
+  $("typingTimer").style.color="#c62828";
+
+  updateTimer();
+
+  timerInterval=setInterval(updateTimer,500);
+
+}
+
+/* SUBMIT TYPING */
+
+$("submitTypingBtn").addEventListener("click",async function(){
+
+  if(!currentTypingLanguage) return;
+
+  if(timerInterval){
+    message("5 મિનિટ પૂર્ણ થાય ત્યાં સુધી રાહ જુઓ.");
+    return;
+  }
+
+  const typedText=$("typedText").value;
+
+  if(!typedText.trim()){
+    if(!confirm("તમે કંઈ Type કર્યું નથી. Submit કરવાથી આ Typing માં 0 Marks મળશે. ચાલુ રાખવું છે?")){
+      return;
+    }
+  }
+
+  this.disabled=true;
+  $("typedText").disabled=true;
+
+  message("Typing Test Submit થઈ રહ્યો છે...","black");
+
+  try{
+
+    const data=await api("submit_typing",{
+      language:currentTypingLanguage,
+      typed_text:typedText.trim() ? typedText : "."
+    });
+
+    const key=currentTypingLanguage.toLowerCase();
+
+    typingSubmitted[key]=true;
+    resultMarks[key]=Number(data.typing_marks || 0);
+
+    if(data.test_completed){
+
+      resultMarks.mcq=Number(data.obtained_marks || 0) -
+        resultMarks.english -
+        resultMarks.gujarati;
+
+      await loadFinalResult(data);
+
+    }else{
+
+      message(
+        currentTypingLanguage+" Typing પૂર્ણ થયું. હવે આગળનું Typing Test શરૂ થશે.",
+        "green"
+      );
+
+      await continueTyping();
+
+    }
+
+  }catch(error){
+
+    $("typedText").disabled=false;
+    message(error.message);
+
+  }finally{
+
+    this.disabled=false;
+
+  }
+
+});
+
+/* FINAL RESULT */
+
+async function loadFinalResult(finalData=null){
+
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval=null;
+  }
+
+  let result=finalData;
+
+  if(!result){
+    const data=await api("my_result");
+    result=data.result;
+  }
+
+  const mcq=Number(result.mcq_marks ?? resultMarks.mcq ?? 0);
+  const english=Number(result.english_marks ?? resultMarks.english ?? 0);
+  const gujarati=Number(result.gujarati_marks ?? resultMarks.gujarati ?? 0);
+  const obtained=Number(result.obtained_marks ?? 0);
+  const total=Number(result.total_marks ?? 100);
+  const percentage=Number(result.percentage ?? 0);
+
+  $("resultSubject").textContent=
+    "Subject: "+(result.subject || currentTest?.subject || "");
+
+  $("resultMcq").textContent=mcq.toFixed(2)+" / 50";
+  $("resultEnglish").textContent=english.toFixed(2)+" / 25";
+  $("resultGujarati").textContent=gujarati.toFixed(2)+" / 25";
+  $("resultPercentage").textContent=percentage.toFixed(2)+"%";
+  $("resultTotal").textContent=
+    obtained.toFixed(2)+" / "+total;
+
+  $("resultStatus").textContent=
+    result.test_status==="Completed"
+      ? "Test Completed ✓"
+      : "Test In Progress";
+
+  showSection("resultSection");
+
+  message(
+    result.test_status==="Completed"
+      ? "તમારો Test સફળતાપૂર્વક પૂર્ણ થયો."
+      : "તમારો Result ઉપલબ્ધ છે.",
+    "green"
+  );
+
+}
+
+/* BACK TO DASHBOARD */
+
+function goDashboard(){
+  window.location.href="student-login.html";
+}
+
+$("backBtn").addEventListener("click",goDashboard);
+$("dashboardBtn").addEventListener("click",goDashboard);
+
+/* PAGE START */
+
+(async function(){
+
+  const loggedIn=await checkLogin();
+
+  if(!loggedIn) return;
+
+  message("તમારું Test તપાસી રહ્યા છીએ...","black");
+
+  try{
+
+    const data=await api("my_result");
+
+    if(data.result?.test_status==="Completed"){
+
+      await loadFinalResult(data.result);
+      return;
+
+    }
+
+    message(
+      "Subject પસંદ કરીને Test શરૂ કરો.",
+      "green"
+    );
+
+  }catch(error){
+
+    if(error.message==="Result not found"){
+      message("Subject પસંદ કરીને Test શરૂ કરો.","green");
+    }else{
+      message(error.message);
+    }
+
+  }
+
+})();
+
+</script>
+</body>
+</html>
