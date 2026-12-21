@@ -183,7 +183,7 @@ async function loadResults(){
 function getTyping(result,language){
  const answers=result.answers||{};
  const key=language==="English"?"english":"gujarati";
- return answers[key]||{};
+ return (answers.typing||{})[key]||{};
 }
 
 function safeNumber(value){
