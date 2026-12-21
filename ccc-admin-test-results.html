@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Test Results | Heet Computer</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f5f9;margin:0;padding:15px;color:#222}
+.container{max-width:1250px;margin:15px auto;background:white;padding:20px;border-radius:10px}
+h2{color:#174a8b}
+input{padding:11px;width:100%;border:1px solid #ccc;border-radius:6px;margin:8px 0}
+button{padding:10px 15px;background:#174a8b;color:white;border:0;border-radius:6px;cursor:pointer;margin:5px 3px}
+.secondary{background:#666}
+#resultsPanel{display:none}
+.message{font-weight:bold;margin:12px 0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:950px}
+th,td{border:1px solid #ddd;padding:10px;text-align:left}
+th{background:#174a8b;color:white}
+tr:nth-child(even){background:#f7f9fc}
+.details{background:#eef5ff;padding:12px;border-radius:7px;margin:12px 0}
+.status{font-weight:bold;color:#168044}
+@media(max-width:600px){.container{padding:12px}body{padding:6px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>Heet Computer - Student Test Results</h2>
+
+<div id="loginPanel">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="adminLogin()">Login</button>
+<p id="loginMessage" class="message"></p>
+</div>
+
+<div id="resultsPanel">
+<button onclick="loadResults()">Refresh Results</button>
+<button class="secondary" onclick="goBack()">Back to Admin Panel</button>
+<button class="secondary" onclick="logout()">Logout</button>
+
+<h3>All Student Test Results</h3>
+<input id="searchBox" placeholder="Search Student Name or Registration ID" oninput="renderResults()">
+
+<p id="message" class="message"></p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Registration ID</th>
+<th>Student Name</th>
+<th>Subject</th>
+<th>MCQ Marks</th>
+<th>English Typing</th>
+<th>Gujarati Typing</th>
+<th>Total Marks</th>
+<th>Percentage</th>
+<th>Status</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody id="resultsBody">
+<tr><td colspan="10">Loading...</td></tr>
+</tbody>
+</table>
+</div>
+
+<div id="detailBox" class="details" style="display:none">
+<h3>Typing Result Details</h3>
+<div id="detailContent"></div>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://rwtdwtbxuoilzecerojm.supabase.co";
+const SUPABASE_KEY="sb_publishable_5ggHaapc4cno062CdS7OGg_-6PLyF8t";
+const ADMIN_EMAIL="heeteducation26@gmail.com";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allResults=[];
+
+function showMessage(id,message){
+ document.getElementById(id).textContent=message;
+}
+
+async function verifyAdmin(){
+ const {data,error}=await db.auth.getSession();
+
+ if(error || !data.session){
+  document.getElementById("loginPanel").style.display="block";
+  return;
+ }
+
+ if(data.session.user.email!==ADMIN_EMAIL){
+  showMessage("loginMessage","આ પેજ જોવા માટે Admin Permission જરૂરી છે.");
+  await db.auth.signOut();
+  return;
+ }
+
+ openResults();
+}
+
+async function adminLogin(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!email || !password){
+  showMessage("loginMessage","Email અને Password દાખલ કરો.");
+  return;
+ }
+
+ if(email.toLowerCase()!==ADMIN_EMAIL){
+  showMessage("loginMessage","આ Admin Email માન્ય નથી.");
+  return;
+ }
+
+ showMessage("loginMessage","Login થઈ રહ્યું છે...");
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  showMessage("loginMessage","Login Error: "+error.message);
+  return;
+ }
+
+ if(data.user.email!==ADMIN_EMAIL){
+  await db.auth.signOut();
+  showMessage("loginMessage","Admin Permission નથી.");
+  return;
+ }
+
+ openResults();
+}
+
+function openResults(){
+ document.getElementById("loginPanel").style.display="none";
+ document.getElementById("resultsPanel").style.display="block";
+ loadResults();
+}
+
+async function loadResults(){
+ showMessage("message","Results Load થઈ રહ્યા છે...");
+
+ const {data,error}=await db
+  .from("ccc_student_test_results")
+  .select(`
+   id,
+   registration_id,
+   student_name,
+   subject,
+   total_questions,
+   attempted_questions,
+   correct_answers,
+   wrong_answers,
+   obtained_marks,
+   total_marks,
+   percentage,
+   answers,
+   test_status,
+   started_at,
+   created_at
+  `)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  showMessage("message","Result Load Error: "+error.message);
+  return;
+ }
+
+ allResults=data||[];
+ renderResults();
+ showMessage("message","કુલ Results: "+allResults.length);
+}
+
+function getTyping(result,language){
+ const answers=result.answers||{};
+ const key=language==="English"?"english":"gujarati";
+ return answers[key]||{};
+}
+
+function safeNumber(value){
+ const number=Number(value);
+ return Number.isFinite(number)?number:0;
+}
+
+function renderResults(){
+ const search=document.getElementById("searchBox").value.trim().toLowerCase();
+ const body=document.getElementById("resultsBody");
+ body.replaceChildren();
+
+ const filtered=allResults.filter(r=>
+  String(r.student_name||"").toLowerCase().includes(search) ||
+  String(r.registration_id||"").toLowerCase().includes(search)
+ );
+
+ if(!filtered.length){
+  const tr=document.createElement("tr");
+  const td=document.createElement("td");
+  td.colSpan=10;
+  td.textContent="કોઈ Result મળ્યું નથી.";
+  tr.appendChild(td);
+  body.appendChild(tr);
+  return;
+ }
+
+ filtered.forEach(r=>{
+  const english=getTyping(r,"English");
+  const gujarati=getTyping(r,"Gujarati");
+
+  const mcqMarks=safeNumber(r.correct_answers)*2;
+  const englishMarks=safeNumber(english.automatic_marks);
+  const gujaratiMarks=safeNumber(gujarati.automatic_marks);
+
+  const tr=document.createElement("tr");
+
+  const values=[
+   r.registration_id,
+   r.student_name||"—",
+   r.subject||"—",
+   mcqMarks.toFixed(2)+"/50",
+   englishMarks.toFixed(2)+"/25",
+   gujaratiMarks.toFixed(2)+"/25",
+   safeNumber(r.obtained_marks).toFixed(2)+"/100",
+   safeNumber(r.percentage).toFixed(2)+"%",
+   r.test_status||"—"
+  ];
+
+  values.forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+
+  const action=document.createElement("td");
+  const btn=document.createElement("button");
+  btn.textContent="View Typing";
+  btn.onclick=()=>showDetails(r);
+  action.appendChild(btn);
+  tr.appendChild(action);
+
+  body.appendChild(tr);
+ });
+}
+
+function showDetails(r){
+ const english=getTyping(r,"English");
+ const gujarati=getTyping(r,"Gujarati");
+
+ const box=document.getElementById("detailBox");
+ const content=document.getElementById("detailContent");
+
+ content.replaceChildren();
+
+ function addDetail(title,data){
+  const p=document.createElement("p");
+  const submitted=data.submitted===true?"Submitted":"Not Submitted";
+  p.textContent=
+   title+" — Speed: "+safeNumber(data.speed).toFixed(2)+
+   " WPM | Accuracy: "+safeNumber(data.accuracy).toFixed(2)+
+   "% | Marks: "+safeNumber(data.automatic_marks).toFixed(2)+
+   "/25 | "+submitted;
+  content.appendChild(p);
+ }
+
+ const heading=document.createElement("h4");
+ heading.textContent=(r.student_name||"Student")+" (Registration ID: "+r.registration_id+")";
+ content.appendChild(heading);
+
+ addDetail("English Typing",english);
+ addDetail("Gujarati Typing",gujarati);
+
+ const close=document.createElement("button");
+ close.className="secondary";
+ close.textContent="Close Details";
+ close.onclick=()=>box.style.display="none";
+ content.appendChild(close);
+
+ box.style.display="block";
+ box.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function logout(){
+ await db.auth.signOut();
+ window.location.reload();
+}
+
+function goBack(){
+ window.location.href="ccc-admin.html";
+}
+
+verifyAdmin();
+</script>
+</body>
+</html>
