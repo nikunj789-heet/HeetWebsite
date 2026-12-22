@@ -325,6 +325,7 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
           <th>Obtained Marks</th>
           <th>Percentage</th>
           <th>Status</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody id="studentTestResultsList">
@@ -2174,12 +2175,13 @@ async function loadStudentTestResults() {
   if (!message || !tbody) return;
 
   message.textContent = "Results લોડ થઈ રહ્યા છે...";
-  tbody.innerHTML = `<tr><td colspan="9">Loading...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="10">Loading...</td></tr>`;
 
   try {
     const { data, error } = await db
       .from("ccc_student_test_results")
       .select(`
+        id,
         registration_id,
         student_name,
         subject,
@@ -2190,7 +2192,8 @@ async function loadStudentTestResults() {
         obtained_marks,
         total_marks,
         percentage,
-        test_status
+        test_status,
+        answers
       `)
       .order("created_at", { ascending: false });
 
@@ -2203,7 +2206,88 @@ async function loadStudentTestResults() {
   } catch (error) {
     console.error("Student Test Results Error:", error);
     message.textContent = "Results લોડ થયા નથી: " + error.message;
-    tbody.innerHTML = `<tr><td colspan="9">Results લોડ કરવામાં ભૂલ આવી.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10">Results લોડ કરવામાં ભૂલ આવી.</td></tr>`;
+  }
+}
+
+async function editStudentTestResult(resultId) {
+  const row = studentTestResultsCache.find(item => String(item.id) === String(resultId));
+  if (!row) {
+    alert("Result મળ્યું નથી. Refresh કરીને ફરી પ્રયાસ કરો.");
+    return;
+  }
+
+  const answers = row.answers && typeof row.answers === "object" ? { ...row.answers } : {};
+  const currentMcq = Number(row.correct_answers || 0) * 2;
+  const currentEnglish = Number(answers.english_marks || 0);
+  const currentGujarati = Number(answers.gujarati_marks || 0);
+
+  const mcqInput = prompt("MCQ Marks (0 થી 50, 2 ના ગુણાંકમાં):", String(currentMcq));
+  if (mcqInput === null) return;
+  const mcqMarks = Number(mcqInput);
+  if (!Number.isFinite(mcqMarks) || mcqMarks < 0 || mcqMarks > 50 || mcqMarks % 2 !== 0) {
+    alert("MCQ Marks 0 થી 50 વચ્ચે અને 2 ના ગુણાંકમાં જ હોવા જોઈએ.");
+    return;
+  }
+
+  const englishInput = prompt("English Typing Marks (0 થી 25):", String(currentEnglish));
+  if (englishInput === null) return;
+  const englishMarks = Number(englishInput);
+  if (!Number.isFinite(englishMarks) || englishMarks < 0 || englishMarks > 25) {
+    alert("English Typing Marks 0 થી 25 વચ્ચે હોવા જોઈએ.");
+    return;
+  }
+
+  const gujaratiInput = prompt("Gujarati Typing Marks (0 થી 25):", String(currentGujarati));
+  if (gujaratiInput === null) return;
+  const gujaratiMarks = Number(gujaratiInput);
+  if (!Number.isFinite(gujaratiMarks) || gujaratiMarks < 0 || gujaratiMarks > 25) {
+    alert("Gujarati Typing Marks 0 થી 25 વચ્ચે હોવા જોઈએ.");
+    return;
+  }
+
+  const attempted = Number(row.attempted_questions || 0);
+  const correct = mcqMarks / 2;
+  if (correct > attempted) {
+    alert("MCQ Correct Answers, Attempted Questions કરતાં વધારે ન હોઈ શકે.");
+    return;
+  }
+
+  const totalMarks = Number(row.total_marks || 100);
+  const obtainedMarks = Math.round((mcqMarks + englishMarks + gujaratiMarks) * 100) / 100;
+  const percentage = Math.round((obtainedMarks / totalMarks) * 10000) / 100;
+
+  answers.english_marks = englishMarks;
+  answers.gujarati_marks = gujaratiMarks;
+
+  const message = document.getElementById("studentTestResultsMessage");
+  if (message) message.textContent = `${row.student_name} નું Result Save થઈ રહ્યું છે...`;
+
+  try {
+    const { error } = await db
+      .from("ccc_student_test_results")
+      .update({
+        correct_answers: correct,
+        wrong_answers: Math.max(0, attempted - correct),
+        obtained_marks: obtainedMarks,
+        percentage,
+        answers
+      })
+      .eq("id", row.id);
+
+    if (error) throw error;
+
+    row.correct_answers = correct;
+    row.wrong_answers = Math.max(0, attempted - correct);
+    row.obtained_marks = obtainedMarks;
+    row.percentage = percentage;
+    row.answers = answers;
+    filterStudentTestResults();
+    if (message) message.textContent = `${row.student_name} નું Result સફળતાપૂર્વક Update થયું. કુલ ${obtainedMarks}/${totalMarks} (${percentage}%).`;
+  } catch (error) {
+    console.error("Student Test Result Update Error:", error);
+    if (message) message.textContent = "Result Update થયું નથી: " + error.message;
+    alert("Result Update કરવામાં ભૂલ: " + error.message);
   }
 }
 
@@ -2221,7 +2305,7 @@ function filterStudentTestResults() {
   );
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="9">કોઈ Result મળ્યું નથી.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10">કોઈ Result મળ્યું નથી.</td></tr>`;
     return;
   }
 
@@ -2236,6 +2320,7 @@ function filterStudentTestResults() {
       <td>${escapeTestResultHtml(row.obtained_marks)} / ${escapeTestResultHtml(row.total_marks)}</td>
       <td>${escapeTestResultHtml(row.percentage)}%</td>
       <td>${escapeTestResultHtml(row.test_status)}</td>
+      <td><button type="button" onclick="editStudentTestResult('${escapeTestResultHtml(row.id)}')">Edit</button></td>
     </tr>
   `).join("");
 }
