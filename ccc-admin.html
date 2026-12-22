@@ -1959,7 +1959,7 @@ function openUpload(s){
  document.getElementById("publishStatus").textContent=
   s.documents_available_at?"Already Published":"Not Published";
  document.getElementById("publishButton").disabled=
-  !(s.certificate_pdf_path&&s.marksheet_pdf_path)||!!s.documents_available_at;
+  !s.certificate_pdf_path||!!s.documents_available_at;
  document.getElementById("uploadModal").style.display="block";
 }
 function closeUpload(){
@@ -2016,23 +2016,25 @@ async function uploadPdf(type){
  status.textContent="PDF Successfully Uploaded";
  alert((isCertificate?"Certificate":"Marksheet")+" PDF Successfully Uploaded.");
 
- const bothUploaded=!!uploadStudent.certificate_pdf_path &&
-                    !!uploadStudent.marksheet_pdf_path;
  document.getElementById("publishButton").disabled=
-  !bothUploaded||!!uploadStudent.documents_available_at;
+  !uploadStudent.certificate_pdf_path||!!uploadStudent.documents_available_at;
 
  await loadStudents();
 }
 
 async function publishDocuments(){
  if(!uploadStudent)return;
- if(!uploadStudent.certificate_pdf_path||!uploadStudent.marksheet_pdf_path){
-  alert("Certificate અને Marksheet બંને PDF પહેલાં Upload કરો.");return;
+ if(!uploadStudent.certificate_pdf_path){
+  alert("Publish કરતાં પહેલાં Certificate PDF Upload કરો.");return;
  }
  if(String(uploadStudent.payment_status||"").toLowerCase()!=="paid"){
   alert("Student Payment Paid નથી.");return;
  }
- if(!confirm("શું તમે બંને PDF Student Verification માટે Publish કરવા માંગો છો?"))return;
+ const hasMarksheet=!!uploadStudent.marksheet_pdf_path;
+ const publishMessage=hasMarksheet
+  ?"શું તમે Certificate અને Marksheet બંને Student Verification માટે Publish કરવા માંગો છો?"
+  :"શું તમે ફક્ત Certificate Student Verification માટે Publish કરવા માંગો છો?";
+ if(!confirm(publishMessage))return;
 
  const publishTime=new Date().toISOString();
  const {data,error}=await db.from("ccc_registrations")
@@ -2047,7 +2049,9 @@ async function publishDocuments(){
  uploadStudent.documents_available_at=data.documents_available_at;
  document.getElementById("publishStatus").textContent="Published Successfully";
  document.getElementById("publishButton").disabled=true;
- alert("Certificate અને Marksheet Successfully Published.");
+ alert(hasMarksheet
+  ?"Certificate અને Marksheet Successfully Published."
+  :"Certificate Successfully Published.");
  await loadStudents();
 }
 
