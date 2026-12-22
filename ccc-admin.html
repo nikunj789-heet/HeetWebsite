@@ -325,12 +325,11 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
           <th>Obtained Marks</th>
           <th>Percentage</th>
           <th>Status</th>
-          <th>Submitted At</th>
         </tr>
       </thead>
       <tbody id="studentTestResultsList">
         <tr>
-          <td colspan="10">Login પછી Results Load થશે.</td>
+          <td colspan="9">Login પછી Results Load થશે.</td>
         </tr>
       </tbody>
     </table>
@@ -2175,7 +2174,7 @@ async function loadStudentTestResults() {
   if (!message || !tbody) return;
 
   message.textContent = "Results લોડ થઈ રહ્યા છે...";
-  tbody.innerHTML = `<tr><td colspan="10">Loading...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="9">Loading...</td></tr>`;
 
   try {
     const { data, error } = await db
@@ -2191,8 +2190,7 @@ async function loadStudentTestResults() {
         obtained_marks,
         total_marks,
         percentage,
-        test_status,
-        submitted_at
+        test_status
       `)
       .order("created_at", { ascending: false });
 
@@ -2205,7 +2203,7 @@ async function loadStudentTestResults() {
   } catch (error) {
     console.error("Student Test Results Error:", error);
     message.textContent = "Results લોડ થયા નથી: " + error.message;
-    tbody.innerHTML = `<tr><td colspan="10">Results લોડ કરવામાં ભૂલ આવી.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9">Results લોડ કરવામાં ભૂલ આવી.</td></tr>`;
   }
 }
 
@@ -2223,7 +2221,7 @@ function filterStudentTestResults() {
   );
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="10">કોઈ Result મળ્યું નથી.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9">કોઈ Result મળ્યું નથી.</td></tr>`;
     return;
   }
 
@@ -2238,7 +2236,6 @@ function filterStudentTestResults() {
       <td>${escapeTestResultHtml(row.obtained_marks)} / ${escapeTestResultHtml(row.total_marks)}</td>
       <td>${escapeTestResultHtml(row.percentage)}%</td>
       <td>${escapeTestResultHtml(row.test_status)}</td>
-      <td>${row.submitted_at ? escapeTestResultHtml(new Date(row.submitted_at).toLocaleString("en-IN")) : "-"}</td>
     </tr>
   `).join("");
 }
