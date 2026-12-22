@@ -319,10 +319,10 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
           <th>Registration ID</th>
           <th>Student Name</th>
           <th>Subject</th>
-          <th>Attempted</th>
-          <th>Correct</th>
-          <th>Wrong</th>
-          <th>Obtained Marks</th>
+          <th>MCQ Marks / 50</th>
+          <th>English Typing / 25</th>
+          <th>Gujarati Typing / 25</th>
+          <th>Total Marks / 100</th>
           <th>Percentage</th>
           <th>Status</th>
           <th>Action</th>
@@ -330,7 +330,7 @@ hr{margin:24px 0;border:0;border-top:1px solid #ddd}
       </thead>
       <tbody id="studentTestResultsList">
         <tr>
-          <td colspan="9">Login પછી Results Load થશે.</td>
+          <td colspan="10">Login પછી Results Load થશે.</td>
         </tr>
       </tbody>
     </table>
@@ -2314,11 +2314,11 @@ function filterStudentTestResults() {
       <td>${escapeTestResultHtml(row.registration_id)}</td>
       <td>${escapeTestResultHtml(row.student_name)}</td>
       <td>${escapeTestResultHtml(row.subject)}</td>
-      <td>${escapeTestResultHtml(row.attempted_questions)}</td>
-      <td>${escapeTestResultHtml(row.correct_answers)}</td>
-      <td>${escapeTestResultHtml(row.wrong_answers)}</td>
-      <td>${escapeTestResultHtml(row.obtained_marks)} / ${escapeTestResultHtml(row.total_marks)}</td>
-      <td>${escapeTestResultHtml(row.percentage)}%</td>
+      <td>${(Number(row.correct_answers || 0) * 2).toFixed(2)} / 50</td>
+      <td>${Number(row.answers?.english_marks || 0).toFixed(2)} / 25</td>
+      <td>${Number(row.answers?.gujarati_marks || 0).toFixed(2)} / 25</td>
+      <td>${Number(row.obtained_marks || 0).toFixed(2)} / ${escapeTestResultHtml(row.total_marks || 100)}</td>
+      <td>${Number(row.percentage || 0).toFixed(2)}%</td>
       <td>${escapeTestResultHtml(row.test_status)}</td>
       <td><button type="button" onclick="editStudentTestResult('${escapeTestResultHtml(row.id)}')">Edit</button></td>
     </tr>
