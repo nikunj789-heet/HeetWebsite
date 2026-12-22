@@ -634,10 +634,7 @@ async function loadFinalResult(finalData=null){
   $("resultTotal").textContent=
     obtained.toFixed(2)+" / "+total;
 
-  $("resultStatus").textContent=
-    result.test_status==="Completed"
-      ? "Test Completed ✓"
-      : "Test In Progress";
+  $("resultStatus").textContent="Test Completed ✓";
 
   showSection("resultSection");
 
