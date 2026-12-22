@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -354,7 +355,8 @@ async function verifyCertificate() {
             student.certificate_pdf_path
         );
 
-        const marksheetAvailable = await addPdfButton(
+        // Marksheet is optional. Show its button only when available.
+        await addPdfButton(
             pdfSection,
             "View Marksheet PDF",
             student.marksheet_pdf_path
@@ -362,11 +364,13 @@ async function verifyCertificate() {
 
         result.appendChild(pdfSection);
 
-        if (!certificateAvailable || !marksheetAvailable) {
+        // Only Certificate PDF is compulsory.
+        // Missing Marksheet will not show any warning.
+        if (!certificateAvailable) {
             const warning = document.createElement("p");
             warning.className = "info";
             warning.textContent =
-                "Certificate details found, but one or more PDF files could not be opened. Please contact the institute.";
+                "Certificate details found, but the Certificate PDF could not be opened. Please contact the institute.";
 
             result.appendChild(warning);
         }
@@ -397,4 +401,3 @@ document.getElementById("certificateNumber").addEventListener(
 
 </body>
 </html>
-```
