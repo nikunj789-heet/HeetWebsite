@@ -20,7 +20,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 select,textarea{border:1px solid #ccc}
 textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 .hidden{display:none!important}
-.subject-card{background:#f4f6fa;padding:15px;border-radius:8px;margin:12px 0}
 .info{background:#eef5ff;padding:13px;border-radius:7px;line-height:1.7;margin:12px 0}
 .warning{background:#fff7e6;color:#946200;padding:12px;border-radius:7px;line-height:1.6;margin:12px 0}
 .question{border:1px solid #ddd;border-radius:8px;padding:15px;margin:15px 0}
@@ -38,8 +37,7 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 .total{font-size:24px;font-weight:bold;text-align:center;color:#137333;margin:15px 0}
 #message{text-align:center;line-height:1.6;overflow-wrap:anywhere}
 #backBtn{background:#555}
-#submitMcqBtn{background:#15803d}
-#submitTypingBtn{background:#15803d}
+#submitMcqBtn,#submitTypingBtn{background:#15803d}
 </style>
 </head>
 
@@ -52,21 +50,29 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 
 <p id="message" aria-live="polite"></p>
 
-<!-- SUBJECT SELECTION -->
-<div id="subjectSection">
-  <h3>Select Subject</h3>
+<!-- TEST SELECTION -->
+<div id="testSection">
+  <h3>Select CCC Test</h3>
 
   <div class="info">
-    કોઈ એક Subject પસંદ કરો. દરેક Subject માંથી 25 MCQ પૂછવામાં આવશે.
+    દરેક Test માં Computer Fundamental, MS Office 365 અને Email and Internet ના મિક્સ 25 MCQ રહેશે.
     દરેક સાચા જવાબના 2 Marks મળશે.
+    દરેક Test ના MCQ અને Typing મળીને કુલ 100 Marks રહેશે.
   </div>
 
-  <select id="subjectSelect">
-    <option value="">-- Select Subject --</option>
-    <option value="Computer Fundamental">Computer Fundamental</option>
-    <option value="MS Office 365">MS Office 365</option>
-    <option value="Email and Internet">Email and Internet</option>
+  <select id="testSelect">
+    <option value="">-- Select Test --</option>
+    <option value="1">CCC Test 1</option>
+    <option value="2">CCC Test 2</option>
+    <option value="3">CCC Test 3</option>
+    <option value="4">CCC Test 4</option>
+    <option value="5">CCC Test 5</option>
   </select>
+
+  <div class="warning">
+    તમે પૂર્ણ કરેલો Test ફરી આપી શકશો. ફરી આપશો તો નવો Attempt અને અલગ Result બનશે.
+    જો Test અધૂરો હશે તો એ જ Test આગળથી ચાલુ થશે.
+  </div>
 
   <button type="button" id="startBtn">Start Test</button>
   <button type="button" id="backBtn">Back to Dashboard</button>
@@ -75,7 +81,7 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 <!-- MCQ SECTION -->
 <div id="mcqSection" class="hidden">
   <div class="topbar">
-    <span id="mcqSubject"></span>
+    <span id="mcqTestName"></span>
     <span>25 Questions | 50 Marks</span>
   </div>
 
@@ -92,6 +98,7 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 <!-- TYPING SECTION -->
 <div id="typingSection" class="hidden">
   <div class="topbar">
+    <span id="typingTestName"></span>
     <span id="typingLanguage"></span>
     <span>Maximum Marks: 25</span>
   </div>
@@ -148,6 +155,7 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
     <h3 id="resultStatus">Test Completed</h3>
   </div>
 
+  <button type="button" id="anotherTestBtn">Select Another Test</button>
   <button type="button" id="dashboardBtn">Back to Dashboard</button>
 </div>
 
@@ -179,14 +187,16 @@ const supabaseClient = window.supabase.createClient(
 const $ = id => document.getElementById(id);
 
 let currentTest = null;
+let currentTestNumber = null;
 let currentQuestions = [];
 let currentTypingLanguage = "";
-let typingStartedAt = null;
 let timerInterval = null;
+
 let typingSubmitted = {
   english:false,
   gujarati:false
 };
+
 let resultMarks = {
   mcq:0,
   english:0,
@@ -200,7 +210,7 @@ function message(text,color="red"){
 
 function showSection(id){
   [
-    "subjectSection",
+    "testSection",
     "mcqSection",
     "typingSection",
     "resultSection"
@@ -279,7 +289,6 @@ async function checkLogin(){
   const {data,error}=await supabaseClient.auth.getSession();
 
   if(error || !data.session){
-    showSection("subjectSection");
     $("startBtn").disabled=true;
     message("Login જરૂરી છે. પહેલાં Student Login કરો.");
     return false;
@@ -288,22 +297,27 @@ async function checkLogin(){
   return true;
 }
 
-/* START TEST */
+/* START SELECTED TEST */
 
 $("startBtn").addEventListener("click",async function(){
 
-  const subject=$("subjectSelect").value;
+  const testNumber=Number($("testSelect").value);
 
-  if(!subject){
-    message("કૃપા કરીને Subject પસંદ કરો.");
+  if(!testNumber || testNumber<1 || testNumber>5){
+    message("કૃપા કરીને CCC Test 1 થી 5 માંથી એક પસંદ કરો.");
     return;
   }
 
   this.disabled=true;
-  message("Test તૈયાર થઈ રહ્યો છે. રાહ જુઓ...","black");
+  message("CCC Test "+testNumber+" તૈયાર થઈ રહ્યો છે. રાહ જુઓ...","black");
 
   try{
-    const data=await api("start_test",{subject});
+
+    currentTestNumber=testNumber;
+
+    const data=await api("start_test",{
+      test_number:currentTestNumber
+    });
 
     currentTest=data;
     currentQuestions=data.questions || [];
@@ -333,7 +347,8 @@ function showQuestions(){
 
   showSection("mcqSection");
 
-  $("mcqSubject").textContent=currentTest.subject;
+  $("mcqTestName").textContent=
+    "CCC Test "+currentTestNumber;
 
   const container=$("questionsContainer");
   container.innerHTML="";
@@ -389,7 +404,10 @@ function showQuestions(){
 
   });
 
-  message("બધા પ્રશ્નોના જવાબ પસંદ કરો.","black");
+  message(
+    "CCC Test "+currentTestNumber+": બધા પ્રશ્નોના જવાબ પસંદ કરો.",
+    "black"
+  );
 }
 
 /* SUBMIT MCQ */
@@ -415,7 +433,7 @@ $("submitMcqBtn").addEventListener("click",async function(){
     return;
   }
 
-  if(!confirm("શું તમે MCQ Test Submit કરવા માંગો છો? ત્યારબાદ જવાબો બદલી શકાશે નહીં.")){
+  if(!confirm("શું તમે CCC Test "+currentTestNumber+" ના MCQ Submit કરવા માંગો છો? ત્યારબાદ જવાબો બદલી શકાશે નહીં.")){
     return;
   }
 
@@ -423,7 +441,11 @@ $("submitMcqBtn").addEventListener("click",async function(){
   message("MCQ Submit થઈ રહ્યું છે...","black");
 
   try{
-    const data=await api("submit_mcq",{answers});
+
+    const data=await api("submit_mcq",{
+      test_number:currentTestNumber,
+      answers
+    });
 
     resultMarks.mcq=Number(data.mcq_marks || 0);
 
@@ -465,16 +487,24 @@ async function startTyping(language){
 
   message(language+" Typing Test તૈયાર થઈ રહ્યો છે...","black");
 
-  const data=await api("start_typing",{language});
+  const data=await api("start_typing",{
+    test_number:currentTestNumber,
+    language
+  });
 
   currentTypingLanguage=language;
-  typingStartedAt=data.started_at;
+
+  $("typingTestName").textContent=
+    "CCC Test "+currentTestNumber;
 
   $("typingLanguage").textContent=language+" Typing Test";
   $("typingPassage").textContent=data.passage || "";
   $("typedText").value="";
   $("typedText").disabled=false;
   $("submitTypingBtn").disabled=true;
+
+  $("typingHint").textContent=
+    "5 મિનિટ પૂર્ણ થયા પછી Submit બટન ચાલુ થશે.";
 
   showSection("typingSection");
 
@@ -529,15 +559,21 @@ function startTimer(startedAt,durationMinutes){
 
   updateTimer();
 
-  timerInterval=setInterval(updateTimer,500);
+  if(timerInterval===null){
+    const remaining=
+      totalMs-(Date.now()-startTime);
 
+    if(remaining>0){
+      timerInterval=setInterval(updateTimer,500);
+    }
+  }
 }
 
 /* SUBMIT TYPING */
 
 $("submitTypingBtn").addEventListener("click",async function(){
 
-  if(!currentTypingLanguage) return;
+  if(!currentTypingLanguage || !currentTestNumber) return;
 
   if(timerInterval){
     message("5 મિનિટ પૂર્ણ થાય ત્યાં સુધી રાહ જુઓ.");
@@ -559,7 +595,8 @@ $("submitTypingBtn").addEventListener("click",async function(){
 
   try{
 
-    const data=await api("submit_typing",{
+    await api("submit_typing",{
+      test_number:currentTestNumber,
       language:currentTypingLanguage,
       typed_text:typedText.trim() ? typedText : "."
     });
@@ -567,26 +604,13 @@ $("submitTypingBtn").addEventListener("click",async function(){
     const key=currentTypingLanguage.toLowerCase();
 
     typingSubmitted[key]=true;
-    resultMarks[key]=Number(data.typing_marks || 0);
 
-    if(data.test_completed){
+    message(
+      currentTypingLanguage+" Typing પૂર્ણ થયું.",
+      "green"
+    );
 
-      resultMarks.mcq=Number(data.obtained_marks || 0) -
-        resultMarks.english -
-        resultMarks.gujarati;
-
-      await loadFinalResult(data);
-
-    }else{
-
-      message(
-        currentTypingLanguage+" Typing પૂર્ણ થયું. હવે આગળનું Typing Test શરૂ થશે.",
-        "green"
-      );
-
-      await continueTyping();
-
-    }
+    await continueTyping();
 
   }catch(error){
 
@@ -603,29 +627,29 @@ $("submitTypingBtn").addEventListener("click",async function(){
 
 /* FINAL RESULT */
 
-async function loadFinalResult(finalData=null){
+async function loadFinalResult(){
 
   if(timerInterval){
     clearInterval(timerInterval);
     timerInterval=null;
   }
 
-  let result=finalData;
+  const data=await api("my_result",{
+    test_number:currentTestNumber
+  });
 
-  if(!result){
-    const data=await api("my_result");
-    result=data.result;
-  }
+  const result=data.result;
 
-  const mcq=Number(result.mcq_marks ?? resultMarks.mcq ?? 0);
-  const english=Number(result.english_marks ?? resultMarks.english ?? 0);
-  const gujarati=Number(result.gujarati_marks ?? resultMarks.gujarati ?? 0);
-  const obtained=Number(result.obtained_marks ?? 0);
-  const total=Number(result.total_marks ?? 100);
-  const percentage=Number(result.percentage ?? 0);
+  const mcq=Number(result.mcq_marks || 0);
+  const english=Number(result.english_marks || 0);
+  const gujarati=Number(result.gujarati_marks || 0);
+  const obtained=Number(result.obtained_marks || 0);
+  const total=Number(result.total_marks || 100);
+  const percentage=Number(result.percentage || 0);
 
   $("resultSubject").textContent=
-    "Subject: "+(result.subject || currentTest?.subject || "");
+    "CCC Test "+currentTestNumber+
+    " | Attempt "+(result.attempt_number || 1);
 
   $("resultMcq").textContent=mcq.toFixed(2)+" / 50";
   $("resultEnglish").textContent=english.toFixed(2)+" / 25";
@@ -634,18 +658,56 @@ async function loadFinalResult(finalData=null){
   $("resultTotal").textContent=
     obtained.toFixed(2)+" / "+total;
 
-  $("resultStatus").textContent="Test Completed ✓";
+  $("resultStatus").textContent=
+    result.test_status==="Completed"
+      ? "Test Completed ✓"
+      : "Test In Progress";
 
   showSection("resultSection");
 
   message(
     result.test_status==="Completed"
-      ? "તમારો Test સફળતાપૂર્વક પૂર્ણ થયો."
+      ? "તમારો CCC Test "+currentTestNumber+" સફળતાપૂર્વક પૂર્ણ થયો."
       : "તમારો Result ઉપલબ્ધ છે.",
     "green"
   );
 
 }
+
+/* SELECT ANOTHER TEST */
+
+$("anotherTestBtn").addEventListener("click",function(){
+
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval=null;
+  }
+
+  currentTest=null;
+  currentTestNumber=null;
+  currentQuestions=[];
+  currentTypingLanguage="";
+
+  typingSubmitted={
+    english:false,
+    gujarati:false
+  };
+
+  resultMarks={
+    mcq:0,
+    english:0,
+    gujarati:0
+  };
+
+  $("testSelect").value="";
+  showSection("testSection");
+
+  message(
+    "હવે બીજો CCC Test પસંદ કરી શકો છો.",
+    "green"
+  );
+
+});
 
 /* BACK TO DASHBOARD */
 
@@ -664,33 +726,10 @@ $("dashboardBtn").addEventListener("click",goDashboard);
 
   if(!loggedIn) return;
 
-  message("તમારું Test તપાસી રહ્યા છીએ...","black");
-
-  try{
-
-    const data=await api("my_result");
-
-    if(data.result?.test_status==="Completed"){
-
-      await loadFinalResult(data.result);
-      return;
-
-    }
-
-    message(
-      "Subject પસંદ કરીને Test શરૂ કરો.",
-      "green"
-    );
-
-  }catch(error){
-
-    if(error.message==="Result not found"){
-      message("Subject પસંદ કરીને Test શરૂ કરો.","green");
-    }else{
-      message(error.message);
-    }
-
-  }
+  message(
+    "CCC Test 1 થી 5 માંથી Test પસંદ કરો.",
+    "green"
+  );
 
 })();
 
