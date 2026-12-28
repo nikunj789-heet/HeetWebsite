@@ -8,6 +8,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;padding:15px;color:#222}
@@ -38,6 +39,8 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
 #message{text-align:center;line-height:1.6;overflow-wrap:anywhere}
 #backBtn{background:#555}
 #submitMcqBtn,#submitTypingBtn{background:#15803d}
+.pdf-button{background:#087b55}
+.pdf-button:disabled{background:#777}
 </style>
 </head>
 
@@ -73,23 +76,26 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
     તમે પૂર્ણ કરેલો Test ફરી આપી શકશો. ફરી આપશો તો નવો Attempt અને અલગ Result બનશે.
     જો Test અધૂરો હશે તો એ જ Test આગળથી ચાલુ થશે.
   </div>
-<h3>Preparation Study Material – PDF Download</h3>
 
-<div class="info">
-  Test ની તૈયારી માટે દરેક Subject ના 100 પ્રશ્નો અને સાચા જવાબોવાળી PDF Download કરો.
-</div>
+  <!-- PREPARATION PDF DOWNLOAD -->
+  <h3>Preparation Study Material – PDF Download</h3>
 
-<button type="button" id="pdfComputerBtn">
-  Computer Fundamental – PDF Download
-</button>
+  <div class="info">
+    Test ની તૈયારી માટે દરેક Subject ના 100 પ્રશ્નો અને સાચા જવાબોવાળી PDF Download કરો.
+  </div>
 
-<button type="button" id="pdfOfficeBtn">
-  MS Office 365 – PDF Download
-</button>
+  <button type="button" class="pdf-button" id="pdfComputerBtn">
+    Computer Fundamental – PDF Download
+  </button>
 
-<button type="button" id="pdfInternetBtn">
-  Email and Internet – PDF Download
-</button>
+  <button type="button" class="pdf-button" id="pdfOfficeBtn">
+    MS Office 365 – PDF Download
+  </button>
+
+  <button type="button" class="pdf-button" id="pdfInternetBtn">
+    Email and Internet – PDF Download
+  </button>
+
   <button type="button" id="startBtn">Start Test</button>
   <button type="button" id="backBtn">Back to Dashboard</button>
 </div>
@@ -312,6 +318,228 @@ async function checkLogin(){
 
   return true;
 }
+
+/* PREPARATION PDF DOWNLOAD */
+
+function preparationOptionText(options,letter){
+  let value="";
+
+  if(Array.isArray(options)){
+    value=options[["A","B","C","D"].indexOf(letter)];
+  }else if(options && typeof options==="object"){
+    value=options[letter] ?? options[letter.toLowerCase()];
+  }
+
+  return optionText(value);
+}
+
+async function downloadPreparationPDF(subject,fileName,buttonId){
+
+  const btn=$(buttonId);
+
+  if(!btn) return;
+
+  btn.disabled=true;
+  btn.textContent="PDF તૈયાર થઈ રહી છે...";
+
+  let container=null;
+
+  try{
+
+    if(typeof html2pdf!=="function"){
+      throw new Error("PDF Download Library Load થઈ નથી. Page Refresh કરીને ફરી પ્રયાસ કરો.");
+    }
+
+    message(subject+" ના 100 પ્રશ્નો લોડ થઈ રહ્યા છે...","black");
+
+    const data=await api("preparation_questions");
+    const questions=data.questions?.[subject] || [];
+
+    if(!Array.isArray(questions) || questions.length!==100){
+      throw new Error(subject+" માટે 100 પ્રશ્નો મળ્યા નથી.");
+    }
+
+    container=document.createElement("div");
+
+    container.id="preparationPdfContainer";
+
+    container.style.cssText=[
+      "position:fixed",
+      "left:0",
+      "top:0",
+      "width:794px",
+      "max-width:none",
+      "height:auto",
+      "min-height:100px",
+      "padding:30px",
+      "margin:0",
+      "background:#ffffff",
+      "color:#111111",
+      "font-family:Arial,sans-serif",
+      "font-size:13px",
+      "line-height:1.6",
+      "z-index:999999",
+      "display:block",
+      "visibility:visible",
+      "opacity:1",
+      "overflow:visible"
+    ].join(";");
+
+    let html=`
+      <div style="text-align:center;margin-bottom:20px;">
+        <h2 style="color:#1565c0;margin:0 0 8px 0;">
+          Heet Computer Education
+        </h2>
+        <h3 style="color:#222;margin:0 0 8px 0;">
+          ${escapeHTML(subject)}
+        </h3>
+        <p style="margin:0;font-size:14px;">
+          100 MCQ Questions with Correct Answers
+        </p>
+      </div>
+      <hr style="border:0;border-top:1px solid #999;margin:15px 0;">
+    `;
+
+    questions.forEach((q,index)=>{
+
+      const options=q.options || {};
+
+      html+=`
+        <div style="
+          display:block;
+          margin:0 0 18px 0;
+          padding:0 0 12px 0;
+          border-bottom:1px solid #dddddd;
+          page-break-inside:avoid;
+          break-inside:avoid;
+        ">
+          <div style="font-weight:bold;margin-bottom:6px;">
+            Q${index+1}. ${escapeHTML(q.question_en || "")}
+          </div>
+
+          <div style="margin-bottom:8px;">
+            ${escapeHTML(q.question_gu || "")}
+          </div>
+
+          <div style="margin:4px 0;">
+            A. ${escapeHTML(preparationOptionText(options,"A"))}
+          </div>
+
+          <div style="margin:4px 0;">
+            B. ${escapeHTML(preparationOptionText(options,"B"))}
+          </div>
+
+          <div style="margin:4px 0;">
+            C. ${escapeHTML(preparationOptionText(options,"C"))}
+          </div>
+
+          <div style="margin:4px 0;">
+            D. ${escapeHTML(preparationOptionText(options,"D"))}
+          </div>
+
+          <div style="
+            color:#137333;
+            font-weight:bold;
+            margin-top:8px;
+          ">
+            Correct Answer: ${escapeHTML(q.correct_option || "")}
+          </div>
+        </div>
+      `;
+    });
+
+    container.innerHTML=html;
+    document.body.appendChild(container);
+
+    message("PDF તૈયાર થઈ રહી છે. કૃપા કરીને રાહ જુઓ...","black");
+
+    await new Promise(resolve=>{
+      requestAnimationFrame(()=>{
+        requestAnimationFrame(resolve);
+      });
+    });
+
+    if(document.fonts && document.fonts.ready){
+      await document.fonts.ready;
+    }
+
+    const pdfOptions={
+      margin:[8,8,8,8],
+      filename:fileName,
+      image:{
+        type:"jpeg",
+        quality:0.98
+      },
+      html2canvas:{
+        scale:2,
+        useCORS:true,
+        backgroundColor:"#ffffff",
+        logging:false,
+        scrollX:0,
+        scrollY:0,
+        windowWidth:850
+      },
+      jsPDF:{
+        unit:"mm",
+        format:"a4",
+        orientation:"portrait"
+      },
+      pagebreak:{
+        mode:["css","legacy"],
+        avoid:[".pdf-question"]
+      }
+    };
+
+    await html2pdf()
+      .set(pdfOptions)
+      .from(container)
+      .save();
+
+    message(subject+" ની PDF Download થઈ ગઈ છે.","green");
+
+  }catch(error){
+
+    console.error("Preparation PDF Error:",error);
+
+    message(error.message || "PDF Download થઈ શકી નથી.");
+
+    alert(error.message || "PDF Download થઈ શકી નથી.");
+
+  }finally{
+
+    if(container && container.parentNode){
+      container.remove();
+    }
+
+    btn.disabled=false;
+    btn.textContent="PDF Download";
+
+  }
+}
+
+$("pdfComputerBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "Computer Fundamental",
+    "Computer-Fundamental-100-MCQ.pdf",
+    "pdfComputerBtn"
+  );
+});
+
+$("pdfOfficeBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "MS Office 365",
+    "MS-Office-365-100-MCQ.pdf",
+    "pdfOfficeBtn"
+  );
+});
+
+$("pdfInternetBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "Email and Internet",
+    "Email-and-Internet-100-MCQ.pdf",
+    "pdfInternetBtn"
+  );
+});
 
 /* START SELECTED TEST */
 
@@ -733,109 +961,7 @@ function goDashboard(){
 
 $("backBtn").addEventListener("click",goDashboard);
 $("dashboardBtn").addEventListener("click",goDashboard);
-/* PREPARATION PDF DOWNLOAD */
 
-async function downloadPreparationPDF(subject, fileName, buttonId){
-
-  const btn = $(buttonId);
-  btn.disabled = true;
-  btn.textContent = "PDF તૈયાર થઈ રહી છે...";
-
-  try{
-
-    const data = await api("preparation_questions");
-    const questions = data.questions?.[subject] || [];
-
-    if(questions.length !== 100){
-      throw new Error(subject + " માટે 100 પ્રશ્નો મળ્યા નથી.");
-    }
-
-    const container = document.createElement("div");
-
-    container.style.cssText = `
-      width: 750px;
-      padding: 25px;
-      background: white;
-      color: #111;
-      font-family: Arial, sans-serif;
-    `;
-
-    let html = `
-      <h2 style="text-align:center">Heet Computer Education</h2>
-      <h3 style="text-align:center">${subject} – Preparation Questions</h3>
-      <p style="text-align:center">100 MCQ Questions with Correct Answers</p>
-      <hr>
-    `;
-
-    questions.forEach((q,index)=>{
-
-      const options = q.options || {};
-
-      html += `
-        <div style="margin-bottom:18px; page-break-inside:avoid;">
-          <b>Q${index+1}. ${escapeHTML(q.question_en || "")}</b>
-          <p>${escapeHTML(q.question_gu || "")}</p>
-
-          <p>A. ${escapeHTML(optionText(options.A))}</p>
-          <p>B. ${escapeHTML(optionText(options.B))}</p>
-          <p>C. ${escapeHTML(optionText(options.C))}</p>
-          <p>D. ${escapeHTML(optionText(options.D))}</p>
-
-          <p style="color:green;font-weight:bold">
-            Correct Answer: ${escapeHTML(q.correct_option || "")}
-          </p>
-          <hr>
-        </div>
-      `;
-    });
-
-    container.innerHTML = html;
-    document.body.appendChild(container);
-
-    await html2pdf()
-      .set({
-        margin: 10,
-        filename: fileName,
-        image: {type:"jpeg",quality:0.98},
-        html2canvas: {scale:2,useCORS:true},
-        jsPDF: {unit:"mm",format:"a4",orientation:"portrait"}
-      })
-      .from(container)
-      .save();
-
-    container.remove();
-
-  }catch(error){
-    alert(error.message || "PDF Download થઈ શકી નથી.");
-  }finally{
-    btn.disabled = false;
-    btn.textContent = "PDF Download";
-  }
-}
-
-$("pdfComputerBtn").addEventListener("click",()=>{
-  downloadPreparationPDF(
-    "Computer Fundamental",
-    "Computer-Fundamental-100-MCQ.pdf",
-    "pdfComputerBtn"
-  );
-});
-
-$("pdfOfficeBtn").addEventListener("click",()=>{
-  downloadPreparationPDF(
-    "MS Office 365",
-    "MS-Office-365-100-MCQ.pdf",
-    "pdfOfficeBtn"
-  );
-});
-
-$("pdfInternetBtn").addEventListener("click",()=>{
-  downloadPreparationPDF(
-    "Email and Internet",
-    "Email-and-Internet-100-MCQ.pdf",
-    "pdfInternetBtn"
-  );
-});
 /* PAGE START */
 
 (async function(){
