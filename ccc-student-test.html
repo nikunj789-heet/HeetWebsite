@@ -7,7 +7,7 @@
 <title>Student Test | Heet Computer</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;padding:15px;color:#222}
@@ -73,7 +73,23 @@ textarea{min-height:180px;resize:vertical;line-height:1.8;font-size:17px}
     તમે પૂર્ણ કરેલો Test ફરી આપી શકશો. ફરી આપશો તો નવો Attempt અને અલગ Result બનશે.
     જો Test અધૂરો હશે તો એ જ Test આગળથી ચાલુ થશે.
   </div>
+<h3>Preparation Study Material – PDF Download</h3>
 
+<div class="info">
+  Test ની તૈયારી માટે દરેક Subject ના 100 પ્રશ્નો અને સાચા જવાબોવાળી PDF Download કરો.
+</div>
+
+<button type="button" id="pdfComputerBtn">
+  Computer Fundamental – PDF Download
+</button>
+
+<button type="button" id="pdfOfficeBtn">
+  MS Office 365 – PDF Download
+</button>
+
+<button type="button" id="pdfInternetBtn">
+  Email and Internet – PDF Download
+</button>
   <button type="button" id="startBtn">Start Test</button>
   <button type="button" id="backBtn">Back to Dashboard</button>
 </div>
@@ -717,7 +733,109 @@ function goDashboard(){
 
 $("backBtn").addEventListener("click",goDashboard);
 $("dashboardBtn").addEventListener("click",goDashboard);
+/* PREPARATION PDF DOWNLOAD */
 
+async function downloadPreparationPDF(subject, fileName, buttonId){
+
+  const btn = $(buttonId);
+  btn.disabled = true;
+  btn.textContent = "PDF તૈયાર થઈ રહી છે...";
+
+  try{
+
+    const data = await api("preparation_questions");
+    const questions = data.questions?.[subject] || [];
+
+    if(questions.length !== 100){
+      throw new Error(subject + " માટે 100 પ્રશ્નો મળ્યા નથી.");
+    }
+
+    const container = document.createElement("div");
+
+    container.style.cssText = `
+      width: 750px;
+      padding: 25px;
+      background: white;
+      color: #111;
+      font-family: Arial, sans-serif;
+    `;
+
+    let html = `
+      <h2 style="text-align:center">Heet Computer Education</h2>
+      <h3 style="text-align:center">${subject} – Preparation Questions</h3>
+      <p style="text-align:center">100 MCQ Questions with Correct Answers</p>
+      <hr>
+    `;
+
+    questions.forEach((q,index)=>{
+
+      const options = q.options || {};
+
+      html += `
+        <div style="margin-bottom:18px; page-break-inside:avoid;">
+          <b>Q${index+1}. ${escapeHTML(q.question_en || "")}</b>
+          <p>${escapeHTML(q.question_gu || "")}</p>
+
+          <p>A. ${escapeHTML(optionText(options.A))}</p>
+          <p>B. ${escapeHTML(optionText(options.B))}</p>
+          <p>C. ${escapeHTML(optionText(options.C))}</p>
+          <p>D. ${escapeHTML(optionText(options.D))}</p>
+
+          <p style="color:green;font-weight:bold">
+            Correct Answer: ${escapeHTML(q.correct_option || "")}
+          </p>
+          <hr>
+        </div>
+      `;
+    });
+
+    container.innerHTML = html;
+    document.body.appendChild(container);
+
+    await html2pdf()
+      .set({
+        margin: 10,
+        filename: fileName,
+        image: {type:"jpeg",quality:0.98},
+        html2canvas: {scale:2,useCORS:true},
+        jsPDF: {unit:"mm",format:"a4",orientation:"portrait"}
+      })
+      .from(container)
+      .save();
+
+    container.remove();
+
+  }catch(error){
+    alert(error.message || "PDF Download થઈ શકી નથી.");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "PDF Download";
+  }
+}
+
+$("pdfComputerBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "Computer Fundamental",
+    "Computer-Fundamental-100-MCQ.pdf",
+    "pdfComputerBtn"
+  );
+});
+
+$("pdfOfficeBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "MS Office 365",
+    "MS-Office-365-100-MCQ.pdf",
+    "pdfOfficeBtn"
+  );
+});
+
+$("pdfInternetBtn").addEventListener("click",()=>{
+  downloadPreparationPDF(
+    "Email and Internet",
+    "Email-and-Internet-100-MCQ.pdf",
+    "pdfInternetBtn"
+  );
+});
 /* PAGE START */
 
 (async function(){
