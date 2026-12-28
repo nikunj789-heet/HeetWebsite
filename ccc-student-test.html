@@ -463,6 +463,118 @@ async function downloadPreparationPDF(subject,fileName,buttonId){
   }
 }
 
+/* PREPARATION PDF DOWNLOAD - PRINT METHOD */
+
+async function downloadPreparationPDF(subject,fileName,buttonId){
+
+  const btn=$(buttonId);
+  const originalText=btn.textContent;
+
+  btn.disabled=true;
+  btn.textContent="પ્રશ્નો લોડ થઈ રહ્યા છે...";
+
+  try{
+
+    message(subject+" ના પ્રશ્નો લોડ થઈ રહ્યા છે...","black");
+
+    const data=await api("preparation_questions");
+    const questions=data.questions?.[subject] || [];
+
+    if(questions.length!==100){
+      throw new Error("100 પ્રશ્નો મળ્યા નથી. મળેલા પ્રશ્નો: "+questions.length);
+    }
+
+    const printWindow=window.open("","_blank");
+
+    if(!printWindow){
+      throw new Error("Browser માં Pop-up Block થયું છે. Pop-ups Allow કરો.");
+    }
+
+    let html=`
+    <!DOCTYPE html>
+    <html lang="gu">
+    <head>
+    <meta charset="UTF-8">
+    <title>${escapeHTML(fileName)}</title>
+    <style>
+      body{
+        font-family:Arial,sans-serif;
+        color:#111;
+        padding:25px;
+        line-height:1.7;
+      }
+      h2,h3{text-align:center}
+      .question{
+        border-bottom:1px solid #ccc;
+        padding:12px 0;
+        page-break-inside:avoid;
+      }
+      .answer{color:green;font-weight:bold}
+      @page{size:A4;margin:15mm}
+    </style>
+    </head>
+    <body>
+    <h2>Heet Computer Education</h2>
+    <h3>${escapeHTML(subject)}</h3>
+    <p style="text-align:center">100 MCQ Questions with Correct Answers</p>
+    <hr>
+    `;
+
+    questions.forEach((q,index)=>{
+
+      const options=q.options || {};
+
+      function getOption(letter){
+        if(Array.isArray(options)){
+          return optionText(options[["A","B","C","D"].indexOf(letter)]);
+        }
+        return optionText(options[letter] ?? options[letter.toLowerCase()]);
+      }
+
+      html+=`
+      <div class="question">
+        <b>Q${index+1}. ${escapeHTML(q.question_en || "")}</b>
+        <div>${escapeHTML(q.question_gu || "")}</div>
+        <div>A. ${escapeHTML(getOption("A"))}</div>
+        <div>B. ${escapeHTML(getOption("B"))}</div>
+        <div>C. ${escapeHTML(getOption("C"))}</div>
+        <div>D. ${escapeHTML(getOption("D"))}</div>
+        <div class="answer">
+          Correct Answer: ${escapeHTML(q.correct_option || "")}
+        </div>
+      </div>
+      `;
+    });
+
+    html+="</body></html>";
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+
+    printWindow.onload=function(){
+      printWindow.focus();
+      setTimeout(()=>{
+        printWindow.print();
+      },700);
+    };
+
+    message("PDF તૈયાર છે. Print Window માં Save as PDF પસંદ કરો.","green");
+
+  }catch(error){
+
+    console.error("PDF Error:",error);
+    message(error.message);
+    alert(error.message);
+
+  }finally{
+
+    btn.disabled=false;
+    btn.textContent=originalText;
+
+  }
+}
+
 $("pdfComputerBtn").addEventListener("click",()=>{
   downloadPreparationPDF(
     "Computer Fundamental",
@@ -486,7 +598,6 @@ $("pdfInternetBtn").addEventListener("click",()=>{
     "pdfInternetBtn"
   );
 });
-
 /* START SELECTED TEST */
 
 $("startBtn").addEventListener("click",async function(){
